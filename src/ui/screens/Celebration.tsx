@@ -3,6 +3,7 @@ import { ELEMENTS, ELEMENT_IDS, getSpecies, type ElementId, type GameEvent, type
 import { getTask } from '../../core';
 import { MonsterSprite } from '../components/MonsterSprite';
 import { Modal } from '../components/common';
+import { TipCard } from '../components/TipCard';
 
 type Step =
   | { kind: 'reward'; xp: number; elements: Partial<Record<ElementId, number>>; count: number; level?: number }
@@ -122,14 +123,7 @@ export function Celebration({ state, events, onDone }: { state: GameState; event
           <h2>まめちしきカード ゲット！</h2>
           {(() => {
             const t = getTask(state, step.taskId);
-            return t ? (
-              <div className="tip-card">
-                <div className="tip-title">
-                  {t.emoji} {t.title}
-                </div>
-                <p>{t.tip}</p>
-              </div>
-            ) : null;
+            return t ? <TipCard task={t} /> : null;
           })()}
           <button className="btn primary big" onClick={next}>
             なるほど！

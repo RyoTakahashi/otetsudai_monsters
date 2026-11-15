@@ -13,6 +13,8 @@ import {
   pendingCompletions,
   recentSummary,
   rejectCompletion,
+  sdgSummary,
+  getSdg,
   removeChild,
   removeCustomTask,
   renameChild,
@@ -25,6 +27,8 @@ import {
 import type { Act } from '../useGame';
 import { ConfirmButton, EggPicker } from '../components/common';
 import { MonsterSprite } from '../components/MonsterSprite';
+import { PinPad } from '../components/PinPad';
+import { SdgChips } from '../components/SdgChips';
 
 type Tab = 'approve' | 'report' | 'tasks' | 'family' | 'settings';
 
@@ -143,9 +147,37 @@ function Report({ state, today }: { state: GameState; today: string }) {
               })}
             </div>
             <div className="small">この7日間で {sum.total} 回 ／ 累計 {c.stats.totalCompleted} 回</div>
+            <SdgReport state={state} childId={c.id} />
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function SdgReport({ state, childId }: { state: GameState; childId: string }) {
+  const rows = sdgSummary(state, childId);
+  if (!rows.length) return null;
+  const max = Math.max(...rows.map((r) => r.count));
+  return (
+    <div className="sdg-report">
+      <div className="sdg-report-title">🌐 これまでの行動と SDGs のつながり</div>
+      {rows.map((r) => {
+        const sdg = getSdg(r.id)!;
+        return (
+          <div key={r.id} className="sdg-row">
+            <span className="sdg-chip" style={{ background: sdg.color }}>
+              {r.id}
+            </span>
+            <span className="sdg-row-name">{sdg.name}</span>
+            <span className="sdg-row-bar">
+              <span style={{ width: `${(r.count / max) * 100}%`, background: sdg.color }} />
+            </span>
+            <span className="sdg-row-count">{r.count}</span>
+          </div>
+        );
+      })}
+      <p className="small">お子さんの毎日の行動が、世界共通の目標のどれにつながっているかの目安です。学校でSDGsを習ったときの話題にどうぞ。</p>
     </div>
   );
 }
@@ -187,6 +219,7 @@ function TaskSettings({ state, act }: { state: GameState; act: Act }) {
                   <span>
                     {t.emoji} {t.title} <span className="stars">{'★'.repeat(t.difficulty)}</span>
                     {t.tip && <span className="tag">まめちしき</span>}
+                    {t.sdgs && <SdgChips ids={t.sdgs} />}
                   </span>
                   {t.custom && <ConfirmButton label="削除" confirmLabel="本当に削除" onConfirm={() => act((s) => removeCustomTask(s, t.id))} />}
                 </label>
@@ -321,61 +354,10 @@ function SettingsPanel({ state, act, onReset }: { state: GameState; act: Act; on
 }
 
 export function PinGate({ state, act, onUnlock, onCancel }: { state: GameState; act: Act; onUnlock: () => void; onCancel: () => void }) {
-  const isSetup = !state.settings.parentPin;
-  const [pin, setPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState<string | null>(null);
-  const [error, setError] = useState('');
-
-  const press = (d: string) => {
-    setError('');
-    const next = (pin + d).slice(0, 4);
-    setPin(next);
-    if (next.length < 4) return;
-    setTimeout(() => {
-      if (!isSetup) {
-        if (next === state.settings.parentPin) onUnlock();
-        else {
-          setError('ちがいます');
-          setPin('');
-        }
-      } else if (confirmPin === null) {
-        setConfirmPin(next);
-        setPin('');
-      } else if (confirmPin === next) {
-        act((s) => updateSettings(s, { parentPin: next }));
-        onUnlock();
-      } else {
-        setError('一致しません。もう一度');
-        setConfirmPin(null);
-        setPin('');
-      }
-    }, 120);
-  };
-
   return (
     <div className="pin-gate">
       <h2>🔒 おうちのひと メニュー</h2>
-      <p className="small">{isSetup ? (confirmPin === null ? '保護者用の4けたの暗証番号を決めてください' : 'もう一度入力してください') : '暗証番号を入力してください'}</p>
-      <div className="pin-dots">
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={i < pin.length ? 'on' : ''} />
-        ))}
-      </div>
-      <p className="error">{error}</p>
-      <div className="keypad">
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <button key={d} onClick={() => press(d)}>
-            {d}
-          </button>
-        ))}
-        <button onClick={onCancel} className="kp-sub">
-          もどる
-        </button>
-        <button onClick={() => press('0')}>0</button>
-        <button onClick={() => setPin(pin.slice(0, -1))} className="kp-sub">
-          ⌫
-        </button>
-      </div>
+      <PinPad state={state} act={act} onSuccess={onUnlock} onCancel={onCancel} />
     </div>
   );
 }

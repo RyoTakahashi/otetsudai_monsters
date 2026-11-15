@@ -1,3 +1,4 @@
+import { TipCard } from '../components/TipCard';
 import { getAllTasks, familyEcoCount, type Child, type GameState } from '../../core';
 
 // 家族みんなのエコ行動で「ちきゅう」が元気になっていく
@@ -48,24 +49,11 @@ export function Earth({ state, child }: { state: GameState; child: Child }) {
           {got.size}/{tipTasks.length}
         </span>
       </div>
+      <p className="small">カードの「🔄 おうちのひと向け」で、大人向けの解説と 親子の会話のきっかけが見られます。</p>
       <div className="tips">
-        {tipTasks.map((t) =>
-          got.has(t.id) ? (
-            <div key={t.id} className="tip-card">
-              <div className="tip-title">
-                {t.emoji} {t.title}
-              </div>
-              <p>{t.tip}</p>
-            </div>
-          ) : (
-            <div key={t.id} className="tip-card locked">
-              <div className="tip-title">
-                {t.emoji} {t.title}
-              </div>
-              <p>？ この タスクを やると もらえるよ</p>
-            </div>
-          ),
-        )}
+        {tipTasks.map((t) => (
+          <TipCard key={t.id} task={t} locked={!got.has(t.id)} />
+        ))}
       </div>
     </div>
   );

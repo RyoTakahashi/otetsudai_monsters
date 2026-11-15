@@ -18,6 +18,12 @@ export interface TaskDef {
   difficulty: Difficulty;
   /** 完了時に表示する「まめちしき」（エコ教育・生活の知恵） */
   tip?: string;
+  /** まめちしきカードの裏面：保護者向けの解説 */
+  parentNote?: string;
+  /** まめちしきカードの裏面：親子の会話のきっかけ */
+  talkPrompt?: string;
+  /** 関連する SDGs の目標番号 (1〜17) */
+  sdgs?: number[];
   /** 親が追加したタスク */
   custom?: boolean;
 }

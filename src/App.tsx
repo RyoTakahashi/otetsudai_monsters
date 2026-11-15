@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addChild, consumeEvents, pendingCompletions } from './core';
 import { localStorageAdapter } from './web/localStorageAdapter';
 import { useGame, useToday } from './ui/useGame';
@@ -17,6 +17,17 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [childId, setChildId] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
+  // 親の端末で使う前提：暗証番号を入れてから5分間は「その場で承認」で再入力を省略
+  const parentAuthAt = useRef(0);
+  const parentAuth = useMemo(
+    () => ({
+      isRecent: () => Date.now() - parentAuthAt.current < 5 * 60_000,
+      mark: () => {
+        parentAuthAt.current = Date.now();
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     if (tab !== 'parent') setUnlocked(false);
@@ -60,7 +71,7 @@ export default function App() {
       )}
 
       <main className="content">
-        {tab === 'home' && <Home state={state} child={child} today={today} act={act} />}
+        {tab === 'home' && <Home state={state} child={child} today={today} act={act} parentAuth={parentAuth} />}
         {tab === 'zukan' && <Zukan child={child} />}
         {tab === 'earth' && <Earth state={state} child={child} />}
         {tab === 'parent' &&
@@ -77,7 +88,10 @@ export default function App() {
               }}
             />
           ) : (
-            <PinGate state={state} act={act} onUnlock={() => setUnlocked(true)} onCancel={() => setTab('home')} />
+            <PinGate state={state} act={act} onUnlock={() => {
+                parentAuth.mark();
+                setUnlocked(true);
+              }} onCancel={() => setTab('home')} />
           ))}
       </main>
 

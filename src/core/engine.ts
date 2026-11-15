@@ -385,3 +385,13 @@ export function recentSummary(state: GameState, childId: string, today: string, 
   }
   return result;
 }
+
+/** 承認済みの行動が、どの SDGs 目標に何回つながったか（保護者向け） */
+export function sdgSummary(state: GameState, childId: string): { id: number; count: number }[] {
+  const counts = new Map<number, number>();
+  for (const c of state.completions) {
+    if (c.childId !== childId || c.status !== 'approved') continue;
+    for (const id of getTask(state, c.taskId)?.sdgs ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return [...counts].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count || a.id - b.id);
+}

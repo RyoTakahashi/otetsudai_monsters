@@ -14,6 +14,8 @@ import {
   graduate,
   levelProgress,
   submitTask,
+  approveCompletion,
+  getTask,
   todayStatus,
   totalXpForLevel,
   type Child,
@@ -23,6 +25,7 @@ import {
 import type { Act } from '../useGame';
 import { MonsterSprite } from '../components/MonsterSprite';
 import { Bar, EggPicker, Modal } from '../components/common';
+import { PinPad } from '../components/PinPad';
 
 const LINES_BY_MOOD: Record<Mood, string[]> = {
   happy: ['きょうも がんばってるね！', 'いっしょだと たのしいな♪', 'もっと できるかな？'],
@@ -30,8 +33,15 @@ const LINES_BY_MOOD: Record<Mood, string[]> = {
   lonely: ['さみしかったよ…', 'また いっしょに がんばろう？', 'まってたよ…！'],
 };
 
-export function Home({ state, child, today, act }: { state: GameState; child: Child; today: string; act: Act }) {
+export interface ParentAuth {
+  /** 直近に暗証番号を入力済みか（一定時間は再入力不要） */
+  isRecent: () => boolean;
+  mark: () => void;
+}
+
+export function Home({ state, child, today, act, parentAuth }: { state: GameState; child: Child; today: string; act: Act; parentAuth: ParentAuth }) {
   const [graduating, setGraduating] = useState(false);
+  const [approveTaskId, setApproveTaskId] = useState<string | null>(null);
   const m = child.monster;
   const sp = getSpecies(m.speciesId);
   const prog = levelProgress(m.xp);
@@ -137,7 +147,13 @@ export function Home({ state, child, today, act }: { state: GameState; child: Ch
                         まってるよ⏳
                       </button>
                     ) : (
-                      <button className="btn small primary" style={{ background: def.color }} onClick={() => act((s, now) => submitTask(s, child.id, t.id, now))}>
+                      <button
+                        className="btn small primary"
+                        style={{ background: def.color }}
+                        onClick={() => {
+                          if (act((s, now) => submitTask(s, child.id, t.id, now)) && state.settings.requireApproval) setApproveTaskId(t.id);
+                        }}
+                      >
                         できた！
                       </button>
                     )}
@@ -150,6 +166,18 @@ export function Home({ state, child, today, act }: { state: GameState; child: Ch
         {pendingCount > 0 && <p className="small center">⏳ は おうちのひとに みてもらうと せいちょう するよ</p>}
       </section>
 
+      {approveTaskId && (
+        <ApproveNowModal
+          state={state}
+          child={child}
+          today={today}
+          taskId={approveTaskId}
+          act={act}
+          parentAuth={parentAuth}
+          onClose={() => setApproveTaskId(null)}
+        />
+      )}
+
       {graduating && (
         <GraduateModal
           child={child}
@@ -160,6 +188,101 @@ export function Home({ state, child, today, act }: { state: GameState; child: Ch
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** 「できた！」直後に、その場で おうちのひとが OK する */
+function ApproveNowModal({
+  state,
+  child,
+  today,
+  taskId,
+  act,
+  parentAuth,
+  onClose,
+}: {
+  state: GameState;
+  child: Child;
+  today: string;
+  taskId: string;
+  act: Act;
+  parentAuth: ParentAuth;
+  onClose: () => void;
+}) {
+  const [step, setStep] = useState<'ask' | 'pin' | 'confirm'>('ask');
+  const task = getTask(state, taskId);
+  const pending = state.completions.filter((c) => c.childId === child.id && c.status === 'pending');
+  const target = pending.find((c) => c.taskId === taskId && c.date === today);
+  const others = pending.filter((c) => c.id !== target?.id);
+
+  const approve = (all: boolean) => {
+    const ids = all ? pending.map((c) => c.id) : target ? [target.id] : [];
+    act((s, now) => ids.reduce((acc, id) => approveCompletion(acc, id, now), s));
+    onClose();
+  };
+
+  if (!target || !task) return null;
+
+  return (
+    <Modal onClose={onClose}>
+      <div className="celebrate">
+        {step === 'ask' ? (
+          <>
+            <div className="burst">{task.emoji}</div>
+            <h2>おうちのひとに みせよう！</h2>
+            <p className="approve-now-task">{task.title}</p>
+            <button
+              className="btn primary big"
+              onClick={() => {
+                setStep(parentAuth.isRecent() ? 'confirm' : 'pin');
+              }}
+            >
+              おうちのひとが OK する
+            </button>
+            <button className="btn ghost" onClick={onClose}>
+              あとで みてもらう
+            </button>
+          </>
+        ) : (
+          <>
+            <h2>🔒 おうちのひと かくにん</h2>
+            <p className="approve-now-task">
+              {task.emoji} {task.title}
+            </p>
+            {step === 'confirm' ? (
+              <ApproveButtons othersCount={others.length} onApprove={approve} />
+            ) : (
+              <PinPad
+                state={state}
+                act={act}
+                onSuccess={() => {
+                  parentAuth.mark();
+                  setStep('confirm');
+                }}
+                onCancel={onClose}
+                cancelLabel="あとで"
+              />
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function ApproveButtons({ othersCount, onApprove }: { othersCount: number; onApprove: (all: boolean) => void }) {
+  return (
+    <div className="approve-now-actions">
+      <button className="btn primary big" onClick={() => onApprove(false)}>
+        OK！ よくできました
+      </button>
+      {othersCount > 0 && (
+        <button className="btn ghost" onClick={() => onApprove(true)}>
+          まってる ほかの {othersCount}けんも まとめて OK
+        </button>
+      )}
+      <p className="small">差し戻す場合は「おうちのひと」メニューの かくにん から</p>
     </div>
   );
 }
