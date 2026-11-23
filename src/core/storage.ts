@@ -28,6 +28,7 @@ export function deserialize(raw: string | null): GameState {
 /** バージョンアップ時のデータ移行をここに追加していく */
 function migrate(state: GameState): GameState {
   if (!state || typeof state !== 'object' || !Array.isArray(state.children)) return createInitialState();
-  // if (state.version < 2) { ... }
+  // v1（旧プロトタイプ：1体育成）とはデータ構造が別物のため引き継がない
+  if (!state.version || state.version < 2) return createInitialState();
   return { ...createInitialState(), ...state, version: STATE_VERSION };
 }

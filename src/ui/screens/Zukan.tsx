@@ -1,36 +1,39 @@
 import { useState } from 'react';
-import { ELEMENTS, LINES, SPECIES, getSpecies, type Child } from '../../core';
-import { MonsterSprite } from '../components/MonsterSprite';
-import { Modal } from '../components/common';
+import { ACTIONS, DOMAINS, characterForAction, findCompanion, getAction, visibleActions, type Child, type GameState } from '../../core';
+import type { Act } from '../useGame';
+import { ActionPanel } from '../components/ActionPanel';
+import { CharacterSprite } from '../components/CharacterSprite';
+import { ZukanCard } from '../components/ZukanCard';
+import { Modal, SpeakButton } from '../components/common';
 
-const STAGE_LABEL = { egg: 'たまご', baby: 'ベビー', child: 'こども', adult: 'おとな' } as const;
-
-export function Zukan({ child }: { child: Child }) {
-  const [detail, setDetail] = useState<string | null>(null);
-  const seen = new Set(child.seenSpeciesIds);
-  const total = SPECIES.length;
+export function Zukan({ state, child, today, act, onRecorded }: { state: GameState; child: Child; today: string; act: Act; onRecorded: (actionId: string) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const visible = new Set(visibleActions(child).map((a) => a.id));
+  const metCount = child.companions.length;
 
   return (
     <div className="zukan">
       <div className="page-head">
-        <h2>📖 ずかん</h2>
+        <h2>
+          📖 ずかん <SpeakButton text="ずかん。きになる ところを みてみよう" />
+        </h2>
         <span className="count">
-          {seen.size}/{total} ひき
+          {metCount}/{ACTIONS.length}
         </span>
       </div>
-      {LINES.map((line) => (
-        <section key={line.id} className="zukan-line">
-          <h3>{line.name}の なかま</h3>
+      {DOMAINS.map((d) => (
+        <section key={d.id} className="zukan-line" style={{ borderTopColor: d.color }}>
+          <h3 style={{ color: d.color }}>
+            {d.emoji} {d.kidName}
+          </h3>
           <div className="zukan-grid">
-            {SPECIES.filter((s) => s.lineId === line.id).map((s) => {
-              const known = seen.has(s.id);
+            {ACTIONS.filter((a) => a.domain === d.id).map((a) => {
+              const ch = characterForAction(a.id);
+              const comp = findCompanion(child, ch.id);
               return (
-                <button key={s.id} className={`zukan-cell ${known ? '' : 'unknown'}`} onClick={() => known && setDetail(s.id)}>
-                  <MonsterSprite speciesId={s.id} size={64} silhouette={!known} />
-                  <span>{known ? s.name : '？？？'}</span>
-                  {s.branch && (
-                    <span className="branch-tag">{s.branch === 'balance' ? '🌈' : ELEMENTS[s.branch].emoji}</span>
-                  )}
+                <button key={a.id} className={`zukan-cell ${comp ? '' : 'unknown'}`} onClick={() => setOpen(a.id)}>
+                  <CharacterSprite characterId={ch.id} companion={comp} size={60} silhouette={!comp} />
+                  <span>{comp ? ch.name : a.subcategory}</span>
                 </button>
               );
             })}
@@ -38,35 +41,34 @@ export function Zukan({ child }: { child: Child }) {
         </section>
       ))}
 
-      {child.graduated.length > 0 && (
-        <section className="zukan-line">
-          <h3>🌈 たびだった なかま</h3>
-          <div className="zukan-grid">
-            {child.graduated.map((g, i) => (
-              <div key={i} className="zukan-cell">
-                <MonsterSprite speciesId={g.speciesId} size={64} mood="happy" />
-                <span>{getSpecies(g.speciesId).name}</span>
-                <span className="small">Lv.{g.level}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {detail && (
-        <Modal onClose={() => setDetail(null)}>
+      {open && (
+        <Modal onClose={() => setOpen(null)}>
           {(() => {
-            const s = getSpecies(detail);
+            const a = getAction(open);
+            const ch = characterForAction(a.id);
+            const comp = findCompanion(child, ch.id);
             return (
               <div className="celebrate">
-                <MonsterSprite speciesId={s.id} size={180} mood="happy" animate />
-                <p className="species-name">{s.name}</p>
-                <p className="small">
-                  {STAGE_LABEL[s.stage]}
-                  {s.branch && ` ・ ${s.branch === 'balance' ? '🌈 バランス' : `${ELEMENTS[s.branch].emoji} ${ELEMENTS[s.branch].name}`}`}
-                </p>
-                <p>{s.description}</p>
-                <button className="btn primary" onClick={() => setDetail(null)}>
+                <CharacterSprite characterId={ch.id} companion={comp} size={130} silhouette={!comp} animate={!!comp} />
+                <p className="species-name">{comp ? ch.name : '？？？'}</p>
+                {comp && <p className="small">{ch.description}</p>}
+                <ZukanCard action={a} />
+                {visible.has(a.id) ? (
+                  <ActionPanel
+                    state={state}
+                    child={child}
+                    action={a}
+                    today={today}
+                    act={act}
+                    onRecorded={(id) => {
+                      setOpen(null);
+                      onRecorded(id);
+                    }}
+                  />
+                ) : (
+                  <p className="small">{a.ageMin}さいに なったら できるよ</p>
+                )}
+                <button className="btn ghost" onClick={() => setOpen(null)}>
                   とじる
                 </button>
               </div>

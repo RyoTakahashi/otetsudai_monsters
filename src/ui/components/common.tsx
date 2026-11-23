@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { LINES, findSpecies } from '../../core';
-import { MonsterSprite } from './MonsterSprite';
+import { DOMAINS, affectionLevel, type DomainId } from '../../core';
+import { canSpeak, speak } from '../speech';
 
 export function Bar({ value, max, color, height = 12 }: { value: number; max: number; color: string; height?: number }) {
   const pct = max <= 0 ? 0 : Math.min(100, (value / max) * 100);
@@ -22,16 +22,70 @@ export function Modal({ children, onClose }: { children: ReactNode; onClose?: ()
   );
 }
 
-export function EggPicker({ value, onChange }: { value: string; onChange: (lineId: string) => void }) {
+export function DomainPicker({ value, onChange }: { value: DomainId | null; onChange: (d: DomainId) => void }) {
   return (
-    <div className="egg-picker">
-      {LINES.map((l) => (
-        <button key={l.id} type="button" className={`egg-option ${value === l.id ? 'selected' : ''}`} onClick={() => onChange(l.id)}>
-          <MonsterSprite speciesId={findSpecies(l.id, 'egg').id} size={84} animate={value === l.id} />
-          <span className="egg-desc">{l.eggDescription}</span>
+    <div className="domain-grid">
+      {DOMAINS.map((d) => (
+        <button
+          key={d.id}
+          type="button"
+          className={`domain-tile ${value === d.id ? 'selected' : ''}`}
+          style={{ ['--dc' as string]: d.color }}
+          onClick={() => {
+            speak(d.kidName);
+            onChange(d.id);
+          }}
+        >
+          <span className="domain-emoji">{d.emoji}</span>
+          <span className="domain-name">{d.kidName}</span>
         </button>
       ))}
     </div>
+  );
+}
+
+export const AGES = [3, 4, 5, 6, 7];
+
+export function AgePicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="age-picker">
+      {AGES.map((n) => (
+        <button key={n} type="button" className={value === n ? 'selected' : ''} onClick={() => onChange(n)}>
+          {n === 7 ? '7〜' : n}
+          <small>さい</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SpeakButton({ text, label = 'よみあげ' }: { text: string; label?: string }) {
+  if (!canSpeak()) return null;
+  return (
+    <button
+      type="button"
+      className="speak-btn"
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        speak(text);
+      }}
+    >
+      🔊
+    </button>
+  );
+}
+
+export function Hearts({ affection }: { affection: number }) {
+  const n = affectionLevel(affection);
+  return (
+    <span className="hearts" aria-label={`なかよし ${n}`}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={i < n ? 'on' : ''}>
+          ♥
+        </span>
+      ))}
+    </span>
   );
 }
 

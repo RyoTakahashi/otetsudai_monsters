@@ -1,65 +1,100 @@
 // ===== ゲームコアの型定義 =====
-// このディレクトリ(src/core)は React / DOM に依存しない純粋な TypeScript。
-// ネイティブアプリ(React Native等)へそのまま移植できるようにしておく。
+// src/core は React / DOM 非依存の純粋 TypeScript（ネイティブ移植でそのまま使う）。
 
-/** 成長パラメータ（タスクのカテゴリと1:1対応） */
-export type ElementId = 'courage' | 'kindness' | 'nature';
+/** サステナ7領域（＝キャラのステータス軸） */
+export type DomainId = 'eat' | 'water_energy' | 'things' | 'nature' | 'outing' | 'protect' | 'family';
 
-/** タスクカテゴリ */
-export type TaskCategory = 'self' | 'help' | 'eco';
+/** 記録できる間隔 */
+export type Frequency = 'daily' | 'occasion' | 'weekly' | 'monthly' | 'once';
 
-export type Difficulty = 1 | 2 | 3;
-
-export interface TaskDef {
+/** スプレッドシート「アクション一覧」の1行（自動生成） */
+export interface SheetAction {
   id: string;
-  title: string;
+  domain: DomainId;
+  /** 小分類＝キャラと出会う単位 */
+  subcategory: string;
+  /** 図鑑で学ぶテーマ */
+  theme: string;
+  habit: string;
+  /** 習慣が「／」区切りで複数あるとき、それぞれ */
+  choices: string[];
+  gameReturn: string;
+  lifeReturn: string;
+  expertCode: string;
+  expertSecondary: string[];
+  concepts: string;
+  ageMin: number;
+  ageMax: number;
+  timeLabel: string;
+  frequency: Frequency;
+  withParent: boolean;
+}
+
+export interface ExpertCategory {
+  code: string;
+  name: string;
+  axis: string;
+}
+
+/** シートにない情報（カード文言・出典・SDGs・キャラ）。src/core/data/extras.ts で管理 */
+export interface ActionExtras {
   emoji: string;
-  category: TaskCategory;
-  difficulty: Difficulty;
-  /** 完了時に表示する「まめちしき」（エコ教育・生活の知恵） */
-  tip?: string;
-  /** まめちしきカードの裏面：保護者向けの解説 */
-  parentNote?: string;
-  /** まめちしきカードの裏面：親子の会話のきっかけ */
-  talkPrompt?: string;
-  /** 関連する SDGs の目標番号 (1〜17) */
+  /** 子ども向けの短い行動名（画面表示用。省略時は choices をそのまま使う） */
+  choiceLabels?: string[];
+  card: {
+    /** 子ども向け（図鑑・カード表面） */
+    kid: string;
+    /** 保護者向け一口メモ */
+    parent: string;
+    /** 親子の会話のきっかけ */
+    talk: string;
+    /** 出典（数値を含む場合は必須） */
+    sources: string[];
+  };
+  /** 省略時は専門分類コードから自動で決める */
   sdgs?: number[];
-  /** 親が追加したタスク */
-  custom?: boolean;
+  character: { name: string; description: string; shape: BodyShape; favorite: GiftId };
+  /** 自動判定を上書きする（親と一緒にやる行動か） */
+  withParent?: boolean;
+  /** 安全上の注意（保護者向け） */
+  safety?: string;
+  /** 内容が未確認の下書きであることを示す */
+  draft?: boolean;
 }
 
-/** 進化段階 */
-export type Stage = 'egg' | 'baby' | 'child' | 'adult';
+export type BodyShape = 'round' | 'drop' | 'sprout' | 'tall' | 'wide' | 'star';
+export type GiftId = 'berry' | 'leaf' | 'water' | 'sun' | 'seed';
 
-/** 大人に進化するときの分岐 */
-export type Branch = ElementId | 'balance';
+/** シート＋extras を合わせた、ゲームで使うアクション */
+export interface ActionDef extends SheetAction, Omit<ActionExtras, 'sdgs' | 'withParent'> {
+  weight: number;
+  sdgs: number[];
+  /** シートにない、アプリ側で追加したアクション */
+  appOnly?: boolean;
+}
 
-export interface SpeciesDef {
+export interface CharacterDef {
   id: string;
-  lineId: string;
+  actionId: string;
+  domain: DomainId;
   name: string;
-  stage: Stage;
-  branch?: Branch;
   description: string;
-  /** 仮デザイン用の色（本デザイン差し替えまでの placeholder） */
-  palette: { body: string; accent: string };
-  /** 本デザインの画像。未設定なら placeholder を描画 */
-  artUrl?: string;
+  shape: BodyShape;
+  favorite: GiftId;
 }
 
-export interface LineDef {
-  id: string;
-  name: string;
-  eggDescription: string;
-}
-
-export interface MonsterInstance {
-  uid: string;
-  lineId: string;
-  speciesId: string;
-  xp: number;
-  elements: Record<ElementId, number>;
-  bornAt: string; // ISO
+/** 出会った仲間（個体）。同じ種類でも子どもごとに育ち方が違う */
+export interface Companion {
+  characterId: string;
+  metAt: string;
+  /** なかよし度 */
+  affection: number;
+  /** 7領域ステータス（パーティにいる間の行動で伸びる） */
+  stats: Record<DomainId, number>;
+  /** 各領域のいきかわり段階 0〜3 */
+  stages: Record<DomainId, number>;
+  /** 最後にお世話した日 */
+  lastCaredDate?: string;
 }
 
 export type CompletionStatus = 'pending' | 'approved' | 'rejected';
@@ -67,67 +102,54 @@ export type CompletionStatus = 'pending' | 'approved' | 'rejected';
 export interface Completion {
   id: string;
   childId: string;
-  taskId: string;
-  /** タスクを実施した日 (YYYY-MM-DD, ローカル時刻) */
+  actionId: string;
+  choiceIndex: number;
+  /** 実施日 YYYY-MM-DD */
   date: string;
+  /** 記録の単位（日・週・月・1回）。同じ periodKey では1回だけ記録できる */
+  periodKey: string;
   status: CompletionStatus;
   createdAt: string;
   resolvedAt?: string;
-  /** 承認時に付与された報酬 */
-  reward?: { xp: number; element: ElementId; elementPoints: number };
 }
 
-/** 子どもが画面を見たときに演出する出来事 */
 export type GameEvent =
-  | { type: 'reward'; taskId: string; xp: number; element: ElementId }
-  | { type: 'levelUp'; level: number }
-  | { type: 'hatch'; speciesId: string }
-  | { type: 'evolve'; fromSpeciesId: string; toSpeciesId: string }
-  | { type: 'tip'; taskId: string }
-  | { type: 'rejected'; taskId: string };
-
-export interface ChildStats {
-  totalCompleted: number;
-  byCategory: Record<TaskCategory, number>;
-  streak: number;
-  longestStreak: number;
-  lastActiveDate?: string;
-}
-
-export interface GraduatedMonster {
-  speciesId: string;
-  level: number;
-  graduatedAt: string;
-}
+  | { type: 'record'; actionId: string; points: number; partyIds: string[] }
+  | { type: 'clue'; actionId: string; progress: number; needed: number }
+  | { type: 'encounter'; characterId: string; joinedParty: boolean }
+  | { type: 'ikikawari'; characterId: string; domain: DomainId; stage: number }
+  | { type: 'rejected'; actionId: string };
 
 export interface Child {
   id: string;
   name: string;
+  /** 年齢（登録時に入力、保護者メニューで変更可） */
+  age: number;
   createdAt: string;
-  activeTaskIds: string[];
-  monster: MonsterInstance;
-  /** ずかん：一度でも出会った種族 */
-  seenSpeciesIds: string[];
-  /** 旅立った（卒業した）モンスター */
-  graduated: GraduatedMonster[];
-  /** 集めたまめちしき（タスクID） */
-  tipTaskIds: string[];
-  stats: ChildStats;
-  /** 未演出のイベント（親が承認→子どもが次に開いたときに演出） */
+  /** 出会った仲間 */
+  companions: Companion[];
+  /** パーティ（最大3体の characterId） */
+  party: string[];
+  /** 出会いまでの進み具合（actionId → 点） */
+  encounterProgress: Record<string, number>;
+  /** 落ちたかけら（領域ごと） */
+  kakera: Record<DomainId, number>;
+  /** 保護者が非表示にしたアクション */
+  hiddenActionIds: string[];
+  /** 表示済みのチュートリアル */
+  tutorialsSeen: string[];
   unseenEvents: GameEvent[];
 }
 
 export interface Settings {
-  /** 親の確認を必須にするか */
+  /** 保護者の承認を必須にするか（初期値：自己申告＝false） */
   requireApproval: boolean;
-  /** 保護者メニューの暗証番号(4桁)。未設定なら undefined */
   parentPin?: string;
 }
 
 export interface GameState {
   version: number;
   children: Child[];
-  customTasks: TaskDef[];
   completions: Completion[];
   settings: Settings;
 }

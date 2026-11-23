@@ -1,49 +1,45 @@
 import { useState } from 'react';
 import {
-  CATEGORIES,
+  ACTIONS,
+  DOMAINS,
+  FREQUENCY_LABEL,
+  MISSING_EXTRAS,
   addChild,
-  addCustomTask,
   approveCompletion,
-  categoryDef,
-  getAllTasks,
-  getChild,
-  getSpecies,
-  getTask,
-  levelFromXp,
-  pendingCompletions,
-  recentSummary,
-  rejectCompletion,
-  sdgSummary,
+  footprint,
+  getAction,
+  getCharacter,
   getSdg,
+  pendingCompletions,
+  rejectCompletion,
   removeChild,
-  removeCustomTask,
-  renameChild,
-  setTaskActive,
+  sdgSummary,
+  setActionHidden,
+  updateChildProfile,
   updateSettings,
-  type Difficulty,
+  weekSummary,
+  type DomainId,
   type GameState,
-  type TaskCategory,
 } from '../../core';
 import type { Act } from '../useGame';
-import { ConfirmButton, EggPicker } from '../components/common';
-import { MonsterSprite } from '../components/MonsterSprite';
+import { AgePicker, ConfirmButton, DomainPicker } from '../components/common';
+import { CharacterSprite } from '../components/CharacterSprite';
 import { PinPad } from '../components/PinPad';
+import { Radar } from '../components/Radar';
 import { SdgChips } from '../components/SdgChips';
 
-type Tab = 'approve' | 'report' | 'tasks' | 'family' | 'settings';
+type Tab = 'approve' | 'report' | 'actions' | 'family' | 'settings';
 
 export function Parent({ state, today, act, onReset, onLock }: { state: GameState; today: string; act: Act; onReset: () => void; onLock: () => void }) {
   const pending = pendingCompletions(state);
   const [tab, setTab] = useState<Tab>(pending.length ? 'approve' : 'report');
-
   const tabs: [Tab, string][] = [
-    ['approve', `かくにん${pending.length ? `(${pending.length})` : ''}`],
     ['report', 'きろく'],
-    ['tasks', 'タスク'],
+    ['approve', `かくにん${pending.length ? `(${pending.length})` : ''}`],
+    ['actions', 'アクション'],
     ['family', 'こども'],
     ['settings', 'せってい'],
   ];
-
   return (
     <div className="parent">
       <div className="page-head">
@@ -61,7 +57,7 @@ export function Parent({ state, today, act, onReset, onLock }: { state: GameStat
       </div>
       {tab === 'approve' && <Approvals state={state} act={act} />}
       {tab === 'report' && <Report state={state} today={today} />}
-      {tab === 'tasks' && <TaskSettings state={state} act={act} />}
+      {tab === 'actions' && <ActionSettings state={state} act={act} />}
       {tab === 'family' && <Family state={state} act={act} />}
       {tab === 'settings' && <SettingsPanel state={state} act={act} onReset={onReset} />}
     </div>
@@ -71,25 +67,25 @@ export function Parent({ state, today, act, onReset, onLock }: { state: GameStat
 function Approvals({ state, act }: { state: GameState; act: Act }) {
   const pending = pendingCompletions(state);
   if (!state.settings.requireApproval && pending.length === 0) {
-    return <p className="empty">かくにん なしで すぐに せいちょう する せっていです（せってい で かえられます）</p>;
+    return <p className="empty">いまは自己申告（かくにん なし）の設定です。「せってい」で保護者の確認ありに変えられます。</p>;
   }
-  if (pending.length === 0) return <p className="empty">かくにん まちは ありません 🎉</p>;
+  if (pending.length === 0) return <p className="empty">かくにん まちは ありません</p>;
   return (
     <div className="panel">
       <button className="btn primary" onClick={() => act((s, now) => pending.reduce((acc, c) => approveCompletion(acc, c.id, now), s))}>
         すべて OK（{pending.length}けん）
       </button>
       {pending.map((c) => {
-        const t = getTask(state, c.taskId);
+        const a = getAction(c.actionId);
         const child = state.children.find((x) => x.id === c.childId);
         return (
           <div key={c.id} className="approve-item">
             <div>
               <div className="approve-title">
-                {t?.emoji} {t?.title}
+                {a.emoji} {(a.choiceLabels ?? a.choices)[c.choiceIndex]}
               </div>
               <div className="small">
-                {child?.name} ・ {c.date.slice(5).replace('-', '/')} {new Date(c.createdAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}
+                {child?.name} ・ {a.subcategory} ・ {c.date.slice(5).replace('-', '/')}
               </div>
             </div>
             <div className="row">
@@ -103,7 +99,6 @@ function Approvals({ state, act }: { state: GameState; act: Act }) {
           </div>
         );
       })}
-      <p className="small">「もういちど」を おすと、こどもに やさしい メッセージで やりなおしを うながします。</p>
     </div>
   );
 }
@@ -112,21 +107,22 @@ function Report({ state, today }: { state: GameState; today: string }) {
   return (
     <div className="panel">
       {state.children.map((c) => {
-        const sum = recentSummary(state, c.id, today, 7);
-        const max = Math.max(1, ...sum.perDay.map((d) => d.count));
+        const week = weekSummary(state, c.id, today);
+        const fp = footprint(state, c.id);
+        const max = Math.max(1, ...week.days.map((d) => d.count));
+        const sdgs = sdgSummary(state, c.id);
+        const sdgMax = Math.max(1, ...sdgs.map((r) => r.count));
         return (
           <div key={c.id} className="report-card">
             <div className="report-head">
-              <MonsterSprite speciesId={c.monster.speciesId} size={56} mood="happy" />
-              <div>
-                <strong>{c.name}</strong>
-                <div className="small">
-                  {getSpecies(c.monster.speciesId).name} Lv.{levelFromXp(c.monster.xp)} ・ 🔥{c.stats.streak}日（最長 {c.stats.longestStreak}日）
-                </div>
-              </div>
+              <strong>{c.name}</strong>
+              <span className="small">
+                {c.age}歳 ・ なかま {c.companions.length}/{ACTIONS.length}
+              </span>
             </div>
+            <div className="report-sub">今週できたこと：{week.total}回</div>
             <div className="week-chart">
-              {sum.perDay.map((d) => (
+              {week.days.map((d) => (
                 <div key={d.date} className="week-col">
                   <div className="week-bar-wrap">
                     <div className="week-bar" style={{ height: `${(d.count / max) * 100}%` }} />
@@ -137,17 +133,46 @@ function Report({ state, today }: { state: GameState; today: string }) {
               ))}
             </div>
             <div className="report-cats">
-              {CATEGORIES.map((cat) => {
-                const def = categoryDef(cat);
-                return (
-                  <span key={cat} style={{ color: def.color }}>
-                    {def.emoji} {def.categoryName} {sum[cat]}
-                  </span>
-                );
-              })}
+              {DOMAINS.filter((d) => week.byDomain[d.id]).map((d) => (
+                <span key={d.id} style={{ color: d.color }}>
+                  {d.emoji} {d.name} {week.byDomain[d.id]}
+                </span>
+              ))}
             </div>
-            <div className="small">この7日間で {sum.total} 回 ／ 累計 {c.stats.totalCompleted} 回</div>
-            <SdgReport state={state} childId={c.id} />
+            <div className="report-sub">これまでの足あと（7領域）</div>
+            <div className="center-row">
+              <Radar values={fp} size={240} rings={[Math.max(5, ...Object.values(fp))]} />
+            </div>
+            <p className="small">ポイントは行動の頻度で重み付け（毎日1・できたとき2・週1回3・月1回/1回きり5）。他の子との比較ではなく、関心の向きの記録としてご覧ください。</p>
+            {sdgs.length > 0 && (
+              <div className="sdg-report">
+                <div className="report-sub">SDGsとのつながり</div>
+                {sdgs.map((r) => {
+                  const sdg = getSdg(r.id)!;
+                  return (
+                    <div key={r.id} className="sdg-row">
+                      <span className="sdg-chip" style={{ background: sdg.color }}>
+                        {r.id}
+                      </span>
+                      <span className="sdg-row-name">{sdg.name}</span>
+                      <span className="sdg-row-bar">
+                        <span style={{ width: `${(r.count / sdgMax) * 100}%`, background: sdg.color }} />
+                      </span>
+                      <span className="sdg-row-count">{r.count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {c.companions.length > 0 && (
+              <div className="report-companions">
+                {c.companions.map((comp) => (
+                  <span key={comp.characterId} title={getCharacter(comp.characterId).name}>
+                    <CharacterSprite characterId={comp.characterId} companion={comp} size={44} />
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         );
       })}
@@ -155,43 +180,10 @@ function Report({ state, today }: { state: GameState; today: string }) {
   );
 }
 
-function SdgReport({ state, childId }: { state: GameState; childId: string }) {
-  const rows = sdgSummary(state, childId);
-  if (!rows.length) return null;
-  const max = Math.max(...rows.map((r) => r.count));
-  return (
-    <div className="sdg-report">
-      <div className="sdg-report-title">🌐 これまでの行動と SDGs のつながり</div>
-      {rows.map((r) => {
-        const sdg = getSdg(r.id)!;
-        return (
-          <div key={r.id} className="sdg-row">
-            <span className="sdg-chip" style={{ background: sdg.color }}>
-              {r.id}
-            </span>
-            <span className="sdg-row-name">{sdg.name}</span>
-            <span className="sdg-row-bar">
-              <span style={{ width: `${(r.count / max) * 100}%`, background: sdg.color }} />
-            </span>
-            <span className="sdg-row-count">{r.count}</span>
-          </div>
-        );
-      })}
-      <p className="small">お子さんの毎日の行動が、世界共通の目標のどれにつながっているかの目安です。学校でSDGsを習ったときの話題にどうぞ。</p>
-    </div>
-  );
-}
-
-function TaskSettings({ state, act }: { state: GameState; act: Act }) {
+function ActionSettings({ state, act }: { state: GameState; act: Act }) {
   const [childId, setChildId] = useState(state.children[0]?.id);
-  const [title, setTitle] = useState('');
-  const [emoji, setEmoji] = useState('⭐');
-  const [category, setCategory] = useState<TaskCategory>('self');
-  const [difficulty, setDifficulty] = useState<Difficulty>(1);
-  if (!childId) return null;
-  const child = getChild(state, childId);
-  const tasks = getAllTasks(state);
-
+  const child = state.children.find((c) => c.id === childId);
+  if (!child) return null;
   return (
     <div className="panel">
       {state.children.length > 1 && (
@@ -203,107 +195,89 @@ function TaskSettings({ state, act }: { state: GameState; act: Act }) {
           ))}
         </div>
       )}
-      <p className="small">{child.name}さんの「きょうの タスク」に だす ものを えらびます。年齢や できることに あわせて 調整してください。</p>
-      {CATEGORIES.map((cat) => {
-        const def = categoryDef(cat);
-        return (
-          <div key={cat} className="task-toggle-group">
-            <h3 style={{ color: def.color }}>
-              {def.emoji} {def.categoryName}（{def.name}）
-            </h3>
-            {tasks
-              .filter((t) => t.category === cat)
-              .map((t) => (
-                <label key={t.id} className="toggle-row">
-                  <input type="checkbox" checked={child.activeTaskIds.includes(t.id)} onChange={(e) => act((s) => setTaskActive(s, childId, t.id, e.target.checked))} />
-                  <span>
-                    {t.emoji} {t.title} <span className="stars">{'★'.repeat(t.difficulty)}</span>
-                    {t.tip && <span className="tag">まめちしき</span>}
-                    {t.sdgs && <SdgChips ids={t.sdgs} />}
+      <p className="small">
+        {child.name}さん（{child.age}歳）に表示する「やってみる」を選びます。年齢に合わないものは自動で非表示です。内容はスプレッドシート（アクションリスト）が元データです。
+      </p>
+      {MISSING_EXTRAS.length > 0 && <p className="safety">カード文言が未作成のアクション：{MISSING_EXTRAS.join(', ')}</p>}
+      {DOMAINS.map((d) => (
+        <div key={d.id} className="task-toggle-group">
+          <h3 style={{ color: d.color }}>
+            {d.emoji} {d.name}
+          </h3>
+          {ACTIONS.filter((a) => a.domain === d.id).map((a) => {
+            const ageOk = child.age >= a.ageMin;
+            return (
+              <label key={a.id} className={`toggle-row ${ageOk ? '' : 'disabled'}`}>
+                <input type="checkbox" disabled={!ageOk} checked={ageOk && !child.hiddenActionIds.includes(a.id)} onChange={(e) => act((s) => setActionHidden(s, child.id, a.id, !e.target.checked))} />
+                <span>
+                  <span className="small">{a.id}</span> {a.emoji} {a.subcategory}
+                  <br />
+                  <span className="small">
+                    {a.habit}・{FREQUENCY_LABEL[a.frequency]}・{a.ageMin}〜{a.ageMax}歳{a.withParent ? '・👪親と' : ''}
+                    {a.appOnly ? '・アプリ独自' : ''}
                   </span>
-                  {t.custom && <ConfirmButton label="削除" confirmLabel="本当に削除" onConfirm={() => act((s) => removeCustomTask(s, t.id))} />}
-                </label>
-              ))}
-          </div>
-        );
-      })}
-
-      <div className="form-card">
-        <h3>＋ オリジナルタスクを つくる</h3>
-        <div className="row">
-          <input className="input emoji-input" value={emoji} maxLength={2} onChange={(e) => setEmoji(e.target.value)} />
-          <input className="input" placeholder="例：ピアノの れんしゅうを しよう" value={title} maxLength={30} onChange={(e) => setTitle(e.target.value)} />
+                  <SdgChips ids={a.sdgs} />
+                </span>
+              </label>
+            );
+          })}
         </div>
-        <div className="row">
-          <select className="input" value={category} onChange={(e) => setCategory(e.target.value as TaskCategory)}>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {categoryDef(c).emoji} {categoryDef(c).categoryName}
-              </option>
-            ))}
-          </select>
-          <select className="input" value={difficulty} onChange={(e) => setDifficulty(Number(e.target.value) as Difficulty)}>
-            <option value={1}>★ かんたん</option>
-            <option value={2}>★★ ふつう</option>
-            <option value={3}>★★★ むずかしい</option>
-          </select>
-        </div>
-        <button
-          className="btn primary"
-          disabled={!title.trim()}
-          onClick={() => {
-            if (act((s) => addCustomTask(s, { title, emoji: emoji || '⭐', category, difficulty }, [childId]))) setTitle('');
-          }}
-        >
-          {child.name}さんに ついか
-        </button>
-      </div>
+      ))}
     </div>
   );
 }
 
 function Family({ state, act }: { state: GameState; act: Act }) {
   const [name, setName] = useState('');
-  const [line, setLine] = useState('moko');
-  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [age, setAge] = useState(4);
+  const [domain, setDomain] = useState<DomainId | null>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string; age: number } | null>(null);
   return (
     <div className="panel">
       {state.children.map((c) => (
-        <div key={c.id} className="family-row">
-          <MonsterSprite speciesId={c.monster.speciesId} size={48} />
+        <div key={c.id} className="form-card">
           {editing?.id === c.id ? (
-            <input className="input" value={editing.name} maxLength={12} autoFocus onChange={(e) => setEditing({ id: c.id, name: e.target.value })} />
+            <>
+              <input id={`edit-name-${c.id}`} className="input" value={editing.name} maxLength={12} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+              <AgePicker value={editing.age} onChange={(n) => setEditing({ ...editing, age: n })} />
+              <div className="row">
+                <button className="btn small primary" onClick={() => act((s) => updateChildProfile(s, c.id, { name: editing.name, age: editing.age })) && setEditing(null)}>
+                  保存
+                </button>
+                <button className="btn small ghost" onClick={() => setEditing(null)}>
+                  やめる
+                </button>
+              </div>
+            </>
           ) : (
-            <strong>{c.name}</strong>
+            <div className="family-row">
+              <strong>
+                {c.name}（{c.age}歳）
+              </strong>
+              <div className="row">
+                <button className="btn tiny ghost" onClick={() => setEditing({ id: c.id, name: c.name, age: c.age })}>
+                  変更
+                </button>
+                {state.children.length > 1 && <ConfirmButton label="削除" confirmLabel="データを消す" onConfirm={() => act((s) => removeChild(s, c.id))} />}
+              </div>
+            </div>
           )}
-          <div className="row">
-            {editing?.id === c.id ? (
-              <button
-                className="btn tiny primary"
-                onClick={() => {
-                  if (act((s) => renameChild(s, c.id, editing.name))) setEditing(null);
-                }}
-              >
-                保存
-              </button>
-            ) : (
-              <button className="btn tiny ghost" onClick={() => setEditing({ id: c.id, name: c.name })}>
-                なまえ変更
-              </button>
-            )}
-            {state.children.length > 1 && <ConfirmButton label="削除" confirmLabel="データを消す" onConfirm={() => act((s) => removeChild(s, c.id))} />}
-          </div>
         </div>
       ))}
       <div className="form-card">
         <h3>＋ こどもを ついか</h3>
-        <input className="input" placeholder="なまえ" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
-        <EggPicker value={line} onChange={setLine} />
+        <input id="new-child-name" className="input" placeholder="なまえ" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
+        <AgePicker value={age} onChange={setAge} />
+        <p className="small">さいしょの なかまの ばしょ</p>
+        <DomainPicker value={domain} onChange={setDomain} />
         <button
           className="btn primary"
-          disabled={!name.trim()}
+          disabled={!name.trim() || !domain}
           onClick={() => {
-            if (act((s, now) => addChild(s, name, line, now))) setName('');
+            if (domain && act((s, now) => addChild(s, name, age, domain, now))) {
+              setName('');
+              setDomain(null);
+            }
           }}
         >
           ついか する
@@ -321,15 +295,15 @@ function SettingsPanel({ state, act, onReset }: { state: GameState; act: Act; on
       <label className="toggle-row">
         <input type="checkbox" checked={state.settings.requireApproval} onChange={(e) => act((s) => updateSettings(s, { requireApproval: e.target.checked }))} />
         <span>
-          <strong>おうちのひとの かくにんを ひつようにする</strong>
+          <strong>保護者の確認を必要にする</strong>
           <br />
-          <span className="small">ON：こどもが「できた！」→ 保護者がOKしたら成長。OFF：すぐに成長（自己申告）。</span>
+          <span className="small">OFF（初期設定）：自己申告ですぐ反映。ON：「できた！」の後に保護者が暗証番号でOKすると反映（その場でOK／あとでまとめてOK）。</span>
         </span>
       </label>
       <div className="form-card">
         <h3>暗証番号の変更</h3>
         <div className="row">
-          <input className="input" inputMode="numeric" maxLength={4} placeholder="あたらしい4けた" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+          <input id="new-pin" className="input" inputMode="numeric" maxLength={4} placeholder="あたらしい4けた" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
           <button
             className="btn primary"
             disabled={pin.length !== 4}

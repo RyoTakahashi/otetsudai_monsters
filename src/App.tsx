@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { addChild, consumeEvents, pendingCompletions } from './core';
+import { addChild, consumeEvents, markTutorialSeen, pendingCompletions } from './core';
 import { localStorageAdapter } from './web/localStorageAdapter';
 import { useGame, useToday } from './ui/useGame';
 import { Onboarding } from './ui/screens/Onboarding';
-import { Home } from './ui/screens/Home';
+import { ApproveNowModal, Home } from './ui/screens/Home';
+import { CompanionModal, Nakama } from './ui/screens/Nakama';
 import { Zukan } from './ui/screens/Zukan';
-import { Earth } from './ui/screens/Earth';
 import { Parent, PinGate } from './ui/screens/Parent';
 import { Celebration } from './ui/screens/Celebration';
 
-type Tab = 'home' | 'zukan' | 'earth' | 'parent';
+type Tab = 'home' | 'nakama' | 'zukan' | 'parent';
+
+const PARTY_TUTORIAL = 'party';
 
 export default function App() {
   const { state, act, toast, reset } = useGame(localStorageAdapter);
@@ -17,6 +19,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [childId, setChildId] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
+  const [openCompanion, setOpenCompanion] = useState<string | null>(null);
+  const [approveActionId, setApproveActionId] = useState<string | null>(null);
+
   // 親の端末で使う前提：暗証番号を入れてから5分間は「その場で承認」で再入力を省略
   const parentAuthAt = useRef(0);
   const parentAuth = useMemo(
@@ -31,12 +36,14 @@ export default function App() {
 
   useEffect(() => {
     if (tab !== 'parent') setUnlocked(false);
+    setOpenCompanion(null);
   }, [tab]);
 
   const child = state?.children.find((c) => c.id === childId) ?? state?.children[0];
+  const childKey = child?.id;
   const onCelebrationDone = useCallback(() => {
-    if (child) act((s) => consumeEvents(s, child.id));
-  }, [act, child?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (childKey) act((s) => consumeEvents(s, childKey));
+  }, [act, childKey]);
 
   if (!state) return <div className="loading">よみこみちゅう…</div>;
 
@@ -44,8 +51,8 @@ export default function App() {
     return (
       <div className="app">
         <Onboarding
-          onDone={(name, line) => {
-            act((s, now) => addChild(s, name, line, now));
+          onDone={(name, age, domain) => {
+            act((s, now) => addChild(s, name, age, domain, now));
             setTab('home');
           }}
         />
@@ -55,7 +62,11 @@ export default function App() {
   }
 
   const pending = pendingCompletions(state).length;
-  const showCelebration = tab === 'home' && child.unseenEvents.length > 0;
+  const showCelebration = tab !== 'parent' && child.unseenEvents.length > 0;
+  const showPartyTutorial = !showCelebration && tab !== 'parent' && child.companions.length >= 4 && !child.tutorialsSeen.includes(PARTY_TUTORIAL);
+  const onRecorded = (actionId: string) => {
+    if (state.settings.requireApproval) setApproveActionId(actionId);
+  };
 
   return (
     <div className="app">
@@ -71,9 +82,11 @@ export default function App() {
       )}
 
       <main className="content">
-        {tab === 'home' && <Home state={state} child={child} today={today} act={act} parentAuth={parentAuth} />}
-        {tab === 'zukan' && <Zukan child={child} />}
-        {tab === 'earth' && <Earth state={state} child={child} />}
+        {tab === 'home' && <Home state={state} child={child} today={today} act={act} onOpenCompanion={setOpenCompanion} onRecorded={onRecorded} />}
+        {tab === 'nakama' && (
+          <Nakama child={child} today={today} act={act} openId={openCompanion} onOpen={setOpenCompanion} tutorial={showPartyTutorial} onTutorialDone={() => act((s) => markTutorialSeen(s, child.id, PARTY_TUTORIAL))} />
+        )}
+        {tab === 'zukan' && <Zukan state={state} child={child} today={today} act={act} onRecorded={onRecorded} />}
         {tab === 'parent' &&
           (unlocked ? (
             <Parent
@@ -88,10 +101,15 @@ export default function App() {
               }}
             />
           ) : (
-            <PinGate state={state} act={act} onUnlock={() => {
+            <PinGate
+              state={state}
+              act={act}
+              onUnlock={() => {
                 parentAuth.mark();
                 setUnlocked(true);
-              }} onCancel={() => setTab('home')} />
+              }}
+              onCancel={() => setTab('home')}
+            />
           ))}
       </main>
 
@@ -99,20 +117,23 @@ export default function App() {
         {(
           [
             ['home', '🏠', 'ホーム'],
+            ['nakama', '🐾', 'なかま'],
             ['zukan', '📖', 'ずかん'],
-            ['earth', '🌍', 'ちきゅう'],
             ['parent', '🔒', 'おうちのひと'],
           ] as const
         ).map(([id, icon, label]) => (
-          <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
+          <button key={id} className={`${tab === id ? 'active' : ''} ${id === 'nakama' && showPartyTutorial ? 'pulse' : ''}`} onClick={() => setTab(id)}>
             <span className="tab-icon">{icon}</span>
             <span className="tab-label">{label}</span>
             {id === 'parent' && pending > 0 && <span className="badge">{pending}</span>}
+            {id === 'nakama' && showPartyTutorial && <span className="badge">!</span>}
           </button>
         ))}
       </nav>
 
-      {showCelebration && <Celebration key={child.id + child.unseenEvents.length} state={state} events={child.unseenEvents} onDone={onCelebrationDone} />}
+      {tab === 'home' && openCompanion && <CompanionModal child={child} characterId={openCompanion} today={today} act={act} onClose={() => setOpenCompanion(null)} />}
+      {approveActionId && <ApproveNowModal state={state} child={child} today={today} actionId={approveActionId} act={act} parentAuth={parentAuth} onClose={() => setApproveActionId(null)} />}
+      {showCelebration && !approveActionId && <Celebration key={child.id + child.unseenEvents.length} child={child} events={child.unseenEvents} act={act} onDone={onCelebrationDone} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

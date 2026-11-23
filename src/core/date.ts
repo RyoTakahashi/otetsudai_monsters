@@ -14,3 +14,20 @@ export function daysBetween(a: string, b: string): number {
   const tb = Date.UTC(by, bm - 1, bd);
   return Math.round((tb - ta) / 86_400_000);
 }
+
+export function parseDateKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function addDays(key: string, days: number): string {
+  const d = parseDateKey(key);
+  d.setDate(d.getDate() + days);
+  return toDateKey(d);
+}
+
+/** その週の月曜日（YYYY-MM-DD） */
+export function weekStart(key: string): string {
+  const dow = (parseDateKey(key).getDay() + 6) % 7; // 月=0 … 日=6
+  return addDays(key, -dow);
+}

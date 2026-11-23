@@ -1,0 +1,163 @@
+import { useState } from 'react';
+import { DOMAINS, PARTY_MAX, canCareToday, careFor, findCompanion, getAction, getCharacter, getDomain, setParty, type Child } from '../../core';
+import type { Act } from '../useGame';
+import { CharacterSprite } from '../components/CharacterSprite';
+import { Radar } from '../components/Radar';
+import { Hearts, Modal, SpeakButton } from '../components/common';
+
+export function Nakama({ child, today, act, openId, onOpen, tutorial, onTutorialDone }: { child: Child; today: string; act: Act; openId: string | null; onOpen: (id: string | null) => void; tutorial: boolean; onTutorialDone: () => void }) {
+  const [swapFor, setSwapFor] = useState<string | null>(null);
+  const bench = child.companions.filter((c) => !child.party.includes(c.characterId));
+
+  const addToParty = (id: string) => {
+    if (child.party.length < PARTY_MAX) act((s) => setParty(s, child.id, [...child.party, id]));
+    else setSwapFor(id);
+  };
+
+  return (
+    <div className="nakama">
+      <div className="page-head">
+        <h2>
+          🐾 なかま <SpeakButton text="なかま" />
+        </h2>
+        <span className="count">{child.companions.length}ひき</span>
+      </div>
+
+      <section className={`party-card ${tutorial ? 'tutorial-focus' : ''}`}>
+        <div className="party-head">
+          <h3>いっしょに でかける なかま（{PARTY_MAX}ひき まで）</h3>
+        </div>
+        <p className="small">やってみると、この なかまたちが そだつよ</p>
+        <div className="party-row">
+          {child.party.map((id) => (
+            <button key={id} className={`party-member ${swapFor ? 'swap-target' : ''}`} onClick={() => (swapFor ? (act((s) => setParty(s, child.id, child.party.map((p) => (p === id ? swapFor : p)))), setSwapFor(null)) : onOpen(id))}>
+              <CharacterSprite characterId={id} companion={findCompanion(child, id)} size={88} animate />
+              <span className="member-name">{getCharacter(id).name}</span>
+            </button>
+          ))}
+          {Array.from({ length: PARTY_MAX - child.party.length }, (_, k) => (
+            <div key={k} className="party-empty">
+              ？
+            </div>
+          ))}
+        </div>
+        {swapFor && (
+          <div className="swap-hint">
+            <p>
+              <strong>{getCharacter(swapFor).name}</strong>と こうたい する なかまを タップしてね
+            </p>
+            <button className="btn small ghost" onClick={() => setSwapFor(null)}>
+              やめる
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="bench">
+        <h3>まっている なかま</h3>
+        {bench.length === 0 && <p className="empty">「やってみる」で あたらしい なかまに であおう</p>}
+        <div className="bench-grid">
+          {bench.map((c) => (
+            <div key={c.characterId} className="bench-cell">
+              <button className="bench-sprite" onClick={() => onOpen(c.characterId)}>
+                <CharacterSprite characterId={c.characterId} companion={c} size={72} />
+                <span className="member-name">{getCharacter(c.characterId).name}</span>
+                <Hearts affection={c.affection} />
+              </button>
+              <div className="bench-actions">
+                <button className="btn tiny" disabled={!canCareToday(c, today)} onClick={() => act((s, now) => careFor(s, child.id, c.characterId, now))}>
+                  {canCareToday(c, today) ? '🍓 おせわ' : '😊 まんぞく'}
+                </button>
+                <button className={`btn tiny primary ${tutorial ? 'pulse' : ''}`} onClick={() => addToParty(c.characterId)}>
+                  いっしょに いく
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {tutorial && (
+        <Modal>
+          <div className="celebrate">
+            <div className="burst">🎒</div>
+            <h2>
+              なかまが 4ひきに なったよ！ <SpeakButton text="なかまが 4ひきに なったよ。いっしょに でかけられるのは 3びき まで。まっている なかまの いっしょに いく を おすと こうたい できるよ" />
+            </h2>
+            <div className="tutorial-steps">
+              <p>① いっしょに でかけられるのは <strong>3びき</strong> まで</p>
+              <p>② やってみると、いっしょの なかまが そだつよ</p>
+              <p>③ まっている なかまの「<strong>いっしょに いく</strong>」で こうたい できるよ</p>
+              <p>④ まっている なかまも「おせわ」で なかよく なれるよ</p>
+            </div>
+            <button className="btn primary big" onClick={onTutorialDone}>
+              やってみる！
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {openId && <CompanionModal child={child} characterId={openId} today={today} act={act} onClose={() => onOpen(null)} onAddToParty={addToParty} />}
+    </div>
+  );
+}
+
+export function CompanionModal({ child, characterId, today, act, onClose, onAddToParty }: { child: Child; characterId: string; today: string; act: Act; onClose: () => void; onAddToParty?: (id: string) => void }) {
+  const comp = findCompanion(child, characterId);
+  const ch = getCharacter(characterId);
+  if (!comp) return null;
+  const inParty = child.party.includes(characterId);
+  const dom = getDomain(ch.domain);
+  return (
+    <Modal onClose={onClose}>
+      <div className="celebrate">
+        <CharacterSprite characterId={characterId} companion={comp} size={160} animate />
+        <p className="species-name">
+          {ch.name} <SpeakButton text={`${ch.name}。${ch.description}`} />
+        </p>
+        <p className="small">
+          {dom.emoji} {getAction(ch.actionId).subcategory} の なかま ・ <Hearts affection={comp.affection} />
+        </p>
+        <p>{ch.description}</p>
+        <Radar values={comp.stats} color={dom.color} size={220} />
+        <div className="stage-chips">
+          {DOMAINS.filter((d) => comp.stages[d.id] > 0).map((d) => (
+            <span key={d.id} className="stage-chip" style={{ borderColor: d.color }}>
+              {d.emoji} いきかわり {comp.stages[d.id]}
+            </span>
+          ))}
+        </div>
+        <div className="row">
+          <button className="btn" disabled={!canCareToday(comp, today)} onClick={() => act((s, now) => careFor(s, child.id, characterId, now))}>
+            {canCareToday(comp, today) ? '🍓 おせわ する' : '😊 きょうは まんぞく'}
+          </button>
+          {!inParty && onAddToParty && (
+            <button
+              className="btn primary"
+              onClick={() => {
+                onAddToParty(characterId);
+                onClose();
+              }}
+            >
+              いっしょに いく
+            </button>
+          )}
+          {inParty && child.party.length > 1 && (
+            <button
+              className="btn ghost"
+              onClick={() => {
+                act((s) => setParty(s, child.id, child.party.filter((p) => p !== characterId)));
+                onClose();
+              }}
+            >
+              おやすみ させる
+            </button>
+          )}
+        </div>
+        <button className="btn ghost" onClick={onClose}>
+          とじる
+        </button>
+      </div>
+    </Modal>
+  );
+}
