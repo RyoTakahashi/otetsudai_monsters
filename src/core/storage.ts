@@ -1,5 +1,6 @@
 import { STATE_VERSION, createInitialState } from './engine';
-import type { GameState } from './types';
+import { affectionLevel } from './rules';
+import type { Child, Companion, GameState } from './types';
 
 /**
  * 永続化アダプタ。Web では localStorage、ネイティブでは AsyncStorage / MMKV 等で実装する。
@@ -30,5 +31,26 @@ function migrate(state: GameState): GameState {
   if (!state || typeof state !== 'object' || !Array.isArray(state.children)) return createInitialState();
   // v1（旧プロトタイプ：1体育成）とはデータ構造が別物のため引き継がない
   if (!state.version || state.version < 2) return createInitialState();
-  return { ...createInitialState(), ...state, version: STATE_VERSION };
+  const base = createInitialState();
+  return {
+    ...base,
+    ...state,
+    settings: { ...base.settings, ...state.settings },
+    // v2 → v3：予告・しるし・まいにちの記録を追加（既存の段階はしるしとして引き継ぐ）
+    children: state.children.map(migrateChild),
+    version: STATE_VERSION,
+  };
+}
+
+function migrateChild(c: Child): Child {
+  return { ...c, playLog: c.playLog ?? {}, eventSeen: c.eventSeen ?? {}, companions: c.companions.map(migrateCompanion) };
+}
+
+function migrateCompanion(c: Companion): Companion {
+  if (c.marks) return c;
+  const marks: Companion['marks'] = [];
+  for (const [domain, stage] of Object.entries(c.stages) as [keyof Companion['stages'], number][]) {
+    for (let s = 1; s <= stage; s++) marks.push({ domain, stage: s, at: c.metAt });
+  }
+  return { ...c, nakayoshiShown: c.nakayoshiShown ?? affectionLevel(c.affection), pendingIkikawari: [], stageTally: {}, marks };
 }

@@ -1,12 +1,12 @@
 import { ACTIONS, CHARACTERS, DOMAIN_IDS, characterForAction, emptyDomainRecord, findAction, getAction, getCharacter } from './content';
-import { addDays, toDateKey, weekStart } from './date';
-import { AFFECTION, ENCOUNTER_POINTS, PARTY_MAX, stageForStat } from './rules';
+import { addDays, daysBetween, seasonOf, toDateKey, weekStart } from './date';
+import { AFFECTION, ENCOUNTER_POINTS, EXTENSION_MINUTES, PARTY_MAX, PLAYLOG_DAYS, affectionLevel, stageForStat } from './rules';
 import type { ActionDef, Child, Companion, Completion, DomainId, Frequency, GameEvent, GameState, GiftId, Settings } from './types';
 
 // ===== ゲームエンジン =====
 // すべて純粋関数：(state, 入力, now) => 新しい state。UI は保存と描画だけを担当する。
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 export class GameError extends Error {}
 
@@ -17,7 +17,7 @@ export function makeId(prefix: string): string {
 }
 
 export function createInitialState(): GameState {
-  return { version: STATE_VERSION, children: [], completions: [], settings: { requireApproval: false } };
+  return { version: STATE_VERSION, children: [], completions: [], settings: { requireApproval: false, reduceMotion: 'auto' } };
 }
 
 // ---------- 参照 ----------
@@ -91,9 +91,31 @@ function newCompanion(characterId: string, now: Date): Companion {
     characterId,
     metAt: now.toISOString(),
     affection: 0,
+    nakayoshiShown: 0,
     stats: emptyDomainRecord(),
     stages: emptyDomainRecord(),
+    pendingIkikawari: [],
+    stageTally: {},
+    marks: [],
   };
+}
+
+/** なかよしの段階が上がっていたら演出イベントを出す */
+function checkNakayoshi(comp: Companion, events: GameEvent[]): Companion {
+  const level = affectionLevel(comp.affection);
+  if (level <= comp.nakayoshiShown) return comp;
+  events.push({ type: 'nakayoshi', characterId: comp.characterId, level });
+  return { ...comp, nakayoshiShown: level };
+}
+
+/** 段階のあいだに一番多く記録した行動（同数なら id の小さい方。ランダムにしない） */
+export function dominantAction(tally: Record<string, number> | undefined): string | undefined {
+  if (!tally) return undefined;
+  let best: string | undefined;
+  for (const [id, n] of Object.entries(tally)) {
+    if (best === undefined || n > tally[best] || (n === tally[best] && id < best)) best = id;
+  }
+  return best;
 }
 
 /** 仲間を迎える。パーティに空きがあれば自動で入る */
@@ -131,6 +153,10 @@ export function addChild(state: GameState, name: string, age: number, starterDom
     hiddenActionIds: [],
     tutorialsSeen: [],
     unseenEvents: [],
+    // 登録した日はもう「きょうのひとつ」を受け取ったことにする（つぎは明日の朝）
+    lastDailyDate: toDateKey(now),
+    playLog: {},
+    eventSeen: {},
   };
   child = meet(child, starterCharacterId(starterDomain, age), now, events);
   child.unseenEvents = events;
@@ -176,27 +202,35 @@ export function approveCompletion(state: GameState, completionId: string, now: D
 
   const next = updateChild(state, completion.childId, (child) => {
     const events: GameEvent[] = [{ type: 'record', actionId: action.id, points, partyIds: [...child.party] }];
-    let kakera = child.kakera;
+    const today = toDateKey(now);
+    const d = action.domain;
 
-    // 1) パーティのキャラだけが育つ
+    // 1) パーティのキャラだけが育つ。しきい値を越えたら予告し、つぎの日の「きょうのひとつ」で いきかわる
     const companions = child.companions.map((comp) => {
       if (!child.party.includes(comp.characterId)) return comp;
-      const value = comp.stats[action.domain] + points;
-      const before = comp.stages[action.domain];
-      const after = stageForStat(value);
-      for (let s = before + 1; s <= after; s++) {
-        events.push({ type: 'ikikawari', characterId: comp.characterId, domain: action.domain, stage: s });
-        kakera = { ...kakera, [action.domain]: kakera[action.domain] + 1 };
+      const value = comp.stats[d] + points;
+      const reached = stageForStat(value);
+      const known = comp.stages[d] + comp.pendingIkikawari.filter((p) => p.domain === d).length;
+      const pendingIkikawari = [...comp.pendingIkikawari];
+      for (let st = known + 1; st <= reached; st++) {
+        pendingIkikawari.push({ domain: d, stage: st, since: today });
+        events.push({ type: 'ikikawariSoon', characterId: comp.characterId, domain: d, stage: st });
       }
-      return {
-        ...comp,
-        affection: comp.affection + AFFECTION.perRecord,
-        stats: { ...comp.stats, [action.domain]: value },
-        stages: { ...comp.stages, [action.domain]: after },
-      };
+      const tally = { ...(comp.stageTally[d] ?? {}) };
+      tally[action.id] = (tally[action.id] ?? 0) + 1;
+      return checkNakayoshi(
+        {
+          ...comp,
+          affection: comp.affection + AFFECTION.perRecord,
+          stats: { ...comp.stats, [d]: value },
+          pendingIkikawari,
+          stageTally: { ...comp.stageTally, [d]: tally },
+        },
+        events,
+      );
     });
 
-    let updated: Child = { ...child, companions, kakera };
+    let updated: Child = { ...child, companions };
 
     // 2) この小分類のキャラとの出会い
     const charId = characterForAction(action.id).id;
@@ -248,9 +282,17 @@ export function giveGift(state: GameState, childId: string, characterId: string,
 /** おせわ：パーティ外でもなかよし度が上がる（1体につき1日1回） */
 export function careFor(state: GameState, childId: string, characterId: string, now: Date): GameState {
   const today = toDateKey(now);
-  return updateCompanion(state, childId, characterId, (c) => {
-    if (!canCareToday(c, today)) throw new GameError('きょうは もう おせわ したよ');
-    return { ...c, affection: c.affection + AFFECTION.care, lastCaredDate: today };
+  return updateChild(state, childId, (child) => {
+    const comp = findCompanion(child, characterId);
+    if (!comp) throw new GameError('まだ であっていないよ');
+    if (!canCareToday(comp, today)) throw new GameError('きょうは もう おせわ したよ');
+    const events: GameEvent[] = [];
+    const cared = checkNakayoshi({ ...comp, affection: comp.affection + AFFECTION.care, lastCaredDate: today }, events);
+    return {
+      ...child,
+      companions: child.companions.map((c) => (c.characterId === characterId ? cared : c)),
+      unseenEvents: [...child.unseenEvents, ...events],
+    };
   });
 }
 
@@ -268,8 +310,102 @@ export function markTutorialSeen(state: GameState, childId: string, key: string)
   return updateChild(state, childId, (c) => (c.tutorialsSeen.includes(key) ? c : { ...c, tutorialsSeen: [...c.tutorialsSeen, key] }));
 }
 
+/** 演出を見終えた。種類ごとの再生回数を数える（短縮版の判定に使う） */
 export function consumeEvents(state: GameState, childId: string): GameState {
-  return updateChild(state, childId, (c) => (c.unseenEvents.length ? { ...c, unseenEvents: [] } : c));
+  return updateChild(state, childId, (c) => {
+    if (!c.unseenEvents.length) return c;
+    const eventSeen = { ...c.eventSeen };
+    for (const type of new Set(c.unseenEvents.map((e) => e.type))) eventSeen[type] = (eventSeen[type] ?? 0) + 1;
+    return { ...c, unseenEvents: [], eventSeen };
+  });
+}
+
+// ---------- まいにち（G1 きょうのひとつ／G2 おやすみ） ----------
+
+export function canClaimDaily(child: Child, today: string): boolean {
+  return child.lastDailyDate !== today && child.party.length > 0 && !isAsleep(child, today);
+}
+
+/**
+ * きょうのひとつ：その日はじめて開いたとき、パーティの先頭がかけらを1つ持ってくる。
+ * 前の日までに予告していたいきかわりも、ここで解放する（予告→ため→解放）。
+ */
+export function claimDaily(state: GameState, childId: string, now: Date): GameState {
+  const today = toDateKey(now);
+  return updateChild(state, childId, (child) => {
+    if (!canClaimDaily(child, today)) return child;
+    const leaderId = child.party[0];
+    const leader = getCharacter(leaderId);
+    const events: GameEvent[] = [{ type: 'daily', characterId: leaderId, domain: leader.domain, season: seasonOf(today) }];
+    let kakera = { ...child.kakera, [leader.domain]: child.kakera[leader.domain] + 1 };
+
+    const companions = child.companions.map((comp) => {
+      const ready = comp.pendingIkikawari.filter((p) => p.since < today).sort((a, b) => a.stage - b.stage);
+      if (!ready.length) return comp;
+      let stages = comp.stages;
+      let stageTally = comp.stageTally;
+      const marks = [...comp.marks];
+      for (const p of ready) {
+        const actionId = dominantAction(stageTally[p.domain]);
+        stages = { ...stages, [p.domain]: Math.max(stages[p.domain], p.stage) };
+        stageTally = { ...stageTally, [p.domain]: {} };
+        marks.push({ domain: p.domain, stage: p.stage, actionId, at: now.toISOString() });
+        // ぬけたかけらは、すみかの たからものに
+        kakera = { ...kakera, [p.domain]: kakera[p.domain] + 1 };
+        events.push({ type: 'ikikawari', characterId: comp.characterId, domain: p.domain, stage: p.stage, actionId });
+      }
+      return { ...comp, stages, stageTally, marks, pendingIkikawari: comp.pendingIkikawari.filter((p) => !ready.includes(p)) };
+    });
+
+    return { ...child, companions, kakera, lastDailyDate: today, unseenEvents: [...child.unseenEvents, ...events] };
+  });
+}
+
+export function playedSeconds(child: Child, today: string): number {
+  return child.playLog[today] ?? 0;
+}
+
+/** その日に遊べる秒数（上限なしなら Infinity） */
+export function playLimitSeconds(state: GameState, child: Child, today: string): number {
+  const limit = state.settings.dailyLimitMinutes;
+  if (!limit) return Infinity;
+  const extra = child.extension?.date === today ? child.extension.minutes : 0;
+  return (limit + extra) * 60;
+}
+
+export function isOverLimit(state: GameState, child: Child, today: string): boolean {
+  return playedSeconds(child, today) >= playLimitSeconds(state, child, today);
+}
+
+export function isAsleep(child: Child, today: string): boolean {
+  return child.sleptDate === today;
+}
+
+/** 遊んだ時間を足す（直近の日だけ残す） */
+export function addPlayTime(state: GameState, childId: string, seconds: number, now: Date): GameState {
+  const today = toDateKey(now);
+  return updateChild(state, childId, (c) => {
+    const playLog: Record<string, number> = {};
+    for (const [date, sec] of Object.entries(c.playLog)) if (daysBetween(date, today) < PLAYLOG_DAYS) playLog[date] = sec;
+    playLog[today] = (playLog[today] ?? 0) + Math.max(0, Math.round(seconds));
+    return { ...c, playLog };
+  });
+}
+
+/** おやすみ：その日はおしまい（つぎに開くのは明日の きょうのひとつ） */
+export function goodnight(state: GameState, childId: string, now: Date): GameState {
+  const today = toDateKey(now);
+  return updateChild(state, childId, (c) => ({ ...c, sleptDate: today }));
+}
+
+/** おやすみから起きる。上限を越えているときは保護者の延長（暗証番号のあと）でだけ呼ぶ */
+export function wakeUp(state: GameState, childId: string, now: Date, extend: boolean): GameState {
+  const today = toDateKey(now);
+  return updateChild(state, childId, (c) => {
+    if (!extend && isOverLimit(state, c, today)) throw new GameError('きょうは もう おしまい。また あした あそぼう');
+    const extension = extend ? { date: today, minutes: (c.extension?.date === today ? c.extension.minutes : 0) + EXTENSION_MINUTES } : c.extension;
+    return { ...c, sleptDate: undefined, extension };
+  });
 }
 
 export function setActionHidden(state: GameState, childId: string, actionId: string, hidden: boolean): GameState {

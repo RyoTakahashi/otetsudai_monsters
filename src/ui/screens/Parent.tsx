@@ -18,6 +18,9 @@ import {
   updateChildProfile,
   updateSettings,
   weekSummary,
+  EXTENSION_MINUTES,
+  playedSeconds,
+  toDateKey,
   type DomainId,
   type GameState,
 } from '../../core';
@@ -300,6 +303,41 @@ function SettingsPanel({ state, act, onReset }: { state: GameState; act: Act; on
           <span className="small">OFF（初期設定）：自己申告ですぐ反映。ON：「できた！」の後に保護者が暗証番号でOKすると反映（その場でOK／あとでまとめてOK）。</span>
         </span>
       </label>
+      <div className="form-card">
+        <h3>演出の強さ</h3>
+        <div className="seg" role="radiogroup" aria-label="演出の強さ">
+          {(
+            [
+              ['auto', '端末に合わせる'],
+              ['on', 'おだやか'],
+              ['off', 'ふつう'],
+            ] as const
+          ).map(([v, label]) => (
+            <button key={v} role="radio" aria-checked={state.settings.reduceMotion === v} className={state.settings.reduceMotion === v ? 'active' : ''} onClick={() => act((s) => updateSettings(s, { reduceMotion: v }))}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="small">「おだやか」は揺れ・拡大・きらめきの動きを止めます。点滅する演出は使っていません。演出はどれも「とばす」で飛ばせ、同じ演出の3回目からは短くなります。</p>
+      </div>
+      <div className="form-card">
+        <h3>1日に あそべる じかん（こどもごと）</h3>
+        <select id="daily-limit" className="input" value={state.settings.dailyLimitMinutes ?? 0} onChange={(e) => act((s) => updateSettings(s, { dailyLimitMinutes: Number(e.target.value) || undefined }))}>
+          {[0, 10, 15, 20, 30, 45, 60].map((m) => (
+            <option key={m} value={m}>
+              {m ? `${m}分` : '上限なし'}
+            </option>
+          ))}
+        </select>
+        <p className="small">上限になると、なかまが眠る「おやすみ」の演出で終わります。その日のうちに続けるときは、暗証番号で{EXTENSION_MINUTES}分ずつ延長できます。</p>
+        <ul className="plain small">
+          {state.children.map((c) => (
+            <li key={c.id}>
+              {c.name}：きょう {Math.floor(playedSeconds(c, toDateKey(new Date())) / 60)}分
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="form-card">
         <h3>暗証番号の変更</h3>
         <div className="row">

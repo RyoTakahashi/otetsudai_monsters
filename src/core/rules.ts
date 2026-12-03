@@ -42,6 +42,21 @@ export const AFFECTION = {
 /** なかよし度の段階（ハートの数） */
 export const AFFECTION_LEVELS = [5, 15, 30];
 
+/** なかよしの段階の名前（コンセプト C1：気づく→近づく→ぎゅっ） */
+export const NAKAYOSHI_NAMES = ['はじめまして', 'きづく', 'ちかづく', 'ぎゅっ'];
+
+/** 同じ演出をこの回数見たら、つぎからは短縮版 */
+export const SHORT_AFTER = 3;
+
+/** この年齢以下は説明の文を減らして演出を短くする */
+export const COMPACT_MAX_AGE = 4;
+
+/** 遊んだ時間の記録を残す日数 */
+export const PLAYLOG_DAYS = 14;
+
+/** 保護者が延長するときの分数 */
+export const EXTENSION_MINUTES = 15;
+
 export function affectionLevel(affection: number): number {
   return AFFECTION_LEVELS.filter((t) => affection >= t).length;
 }

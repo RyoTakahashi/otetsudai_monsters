@@ -352,3 +352,42 @@ h3 { font-size: 1rem; }
 .report-companions { display: flex; flex-wrap: wrap; gap: 2px; }
 .toggle-row.disabled { opacity: 0.45; }
 .radar { max-width: 100%; height: auto; }
+
+/* ===== v2：まいにちの輪（G1/G2）・いきかわり予告（D1）・なかよし（C1）・季節（D3）・演出の強さ ===== */
+.celebrate { position: relative; padding-top: 30px; }
+.skip-btn { position: absolute; top: 0; right: 0; background: none; border: 1px solid currentColor; border-radius: 999px; padding: 4px 12px; font-size: 0.8rem; opacity: 0.55; color: inherit; cursor: pointer; }
+.skip-btn:hover, .skip-btn:focus-visible { opacity: 1; }
+.celebrate.compact .small { display: none; }
+
+.daily-stage { position: relative; display: inline-block; }
+.daily-gift { position: absolute; right: -12px; bottom: 12px; font-size: 2rem; background: var(--card); border: 3px solid; border-radius: 50%; width: 56px; height: 56px; display: grid; place-items: center; animation: popIn 0.5s ease-out 0.3s both; }
+
+.soon-sprite { position: relative; }
+.soon-note { margin: 0; font-weight: 700; color: #b7791f; }
+
+.kakera-fall { position: absolute; inset: 0; pointer-events: none; }
+.kakera-fall span { position: absolute; left: calc(20% + var(--k) * 14%); top: 30%; font-size: 1.4rem; animation: drift 1.4s ease-in-out both; animation-delay: calc(var(--k) * 0.08s); }
+@keyframes drift { 0% { transform: translateY(0) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(90px) rotate(40deg); opacity: 0.2; } }
+.pose { animation: popIn 0.5s ease-out; }
+.grown-from { margin: 0; font-weight: 700; }
+
+.nakayoshi-stage { transition: transform 0.6s ease; }
+.nakayoshi-stage.level-1 { transform: scale(0.85); }
+.nakayoshi-stage.level-2 { transform: scale(1); }
+.nakayoshi-stage.level-3 { transform: scale(1.12); }
+.nakayoshi-steps { display: flex; gap: 6px; justify-content: center; }
+.nakayoshi-steps span { padding: 2px 10px; border-radius: 999px; border: 2px solid #f29bb6; font-size: 0.85rem; opacity: 0.45; }
+.nakayoshi-steps span.on { background: #f29bb6; color: #fff; opacity: 1; }
+.hearts-name { margin-left: 4px; font-size: 0.75rem; font-weight: 700; color: #d86a8e; }
+
+.goodnight-btn { align-self: center; margin-top: 4px; }
+.sleep-screen { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 32px 0; }
+.sleeping .sleeper { position: relative; filter: saturate(0.6) brightness(0.92); }
+.sleeper .zzz { position: absolute; top: 0; right: 0; font-size: 1.4rem; animation: sway 3s ease-in-out infinite; }
+.goodnight { background: linear-gradient(180deg, rgba(40, 52, 96, 0.12), transparent 60%); border-radius: 18px; }
+
+/* 演出の強さ：おだやか（または端末設定に合わせる） */
+:root[data-motion='on'] *, :root[data-motion='on'] *::before, :root[data-motion='on'] *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion='auto'] *, :root[data-motion='auto'] *::before, :root[data-motion='auto'] *::after { animation: none !important; transition: none !important; }
+}

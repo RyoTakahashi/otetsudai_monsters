@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DOMAINS, PARTY_MAX, canCareToday, careFor, findCompanion, getAction, getCharacter, getDomain, setParty, type Child } from '../../core';
+import { DOMAINS, PARTY_MAX, canCareToday, findAction, careFor, findCompanion, getAction, getCharacter, getDomain, setParty, type Child } from '../../core';
 import type { Act } from '../useGame';
 import { CharacterSprite } from '../components/CharacterSprite';
 import { Radar } from '../components/Radar';
@@ -116,14 +116,19 @@ export function CompanionModal({ child, characterId, today, act, onClose, onAddT
           {ch.name} <SpeakButton text={`${ch.name}。${ch.description}`} />
         </p>
         <p className="small">
-          {dom.emoji} {getAction(ch.actionId).subcategory} の なかま ・ <Hearts affection={comp.affection} />
+          {dom.emoji} {getAction(ch.actionId).subcategory} の なかま ・ <Hearts affection={comp.affection} withName />
         </p>
+        {comp.pendingIkikawari.length > 0 && <p className="soon-note">✨ あしたの あさ、いきかわるよ</p>}
         <p>{ch.description}</p>
         <Radar values={comp.stats} color={dom.color} size={220} />
         <div className="stage-chips">
           {DOMAINS.filter((d) => comp.stages[d.id] > 0).map((d) => (
             <span key={d.id} className="stage-chip" style={{ borderColor: d.color }}>
-              {d.emoji} いきかわり {comp.stages[d.id]}
+              {(() => {
+                const m = comp.marks.find((x) => x.domain === d.id && x.stage === comp.stages[d.id]);
+                return (m?.actionId && findAction(m.actionId)?.emoji) || d.emoji;
+              })()}{' '}
+              {d.kidName} {comp.stages[d.id]}
             </span>
           ))}
         </div>

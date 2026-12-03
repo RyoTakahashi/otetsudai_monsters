@@ -13,7 +13,7 @@ export interface ParentAuth {
 
 const DOW = ['げつ', 'か', 'すい', 'もく', 'きん', 'ど', 'にち'];
 
-export function Home({ state, child, today, act, onOpenCompanion, onRecorded }: { state: GameState; child: Child; today: string; act: Act; onOpenCompanion: (id: string) => void; onRecorded: (actionId: string) => void }) {
+export function Home({ state, child, today, act, onOpenCompanion, onRecorded, onGoodnight }: { state: GameState; child: Child; today: string; act: Act; onOpenCompanion: (id: string) => void; onRecorded: (actionId: string) => void; onGoodnight: () => void }) {
   const [domain, setDomain] = useState<DomainId | null>(null);
   const week = weekSummary(state, child.id, today);
   const actions = visibleActions(child);
@@ -83,6 +83,10 @@ export function Home({ state, child, today, act, onOpenCompanion, onRecorded }: 
           })}
         </div>
       </section>
+
+      <button className="btn ghost goodnight-btn" onClick={onGoodnight}>
+        🌙 おやすみ する
+      </button>
 
       {domain && (
         <Modal onClose={() => setDomain(null)}>

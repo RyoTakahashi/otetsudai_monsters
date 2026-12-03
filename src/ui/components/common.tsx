@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { DOMAINS, affectionLevel, type DomainId } from '../../core';
+import { DOMAINS, NAKAYOSHI_NAMES, affectionLevel, type DomainId } from '../../core';
 import { canSpeak, speak } from '../speech';
 
 export function Bar({ value, max, color, height = 12 }: { value: number; max: number; color: string; height?: number }) {
@@ -76,15 +76,16 @@ export function SpeakButton({ text, label = 'よみあげ' }: { text: string; la
   );
 }
 
-export function Hearts({ affection }: { affection: number }) {
+export function Hearts({ affection, withName = false }: { affection: number; withName?: boolean }) {
   const n = affectionLevel(affection);
   return (
-    <span className="hearts" aria-label={`なかよし ${n}`}>
+    <span className="hearts" aria-label={`なかよし ${NAKAYOSHI_NAMES[n]}`}>
       {[0, 1, 2].map((i) => (
         <span key={i} className={i < n ? 'on' : ''}>
           ♥
         </span>
       ))}
+      {withName && <span className="hearts-name">{NAKAYOSHI_NAMES[n]}</span>}
     </span>
   );
 }
