@@ -46,7 +46,7 @@ export default function App() {
   const child = state?.children.find((c) => c.id === childId) ?? state?.children[0];
   const childKey = child?.id;
   const onCelebrationDone = useCallback(() => {
-    if (childKey) act((s) => consumeEvents(s, childKey));
+    if (childKey) act((s, now) => consumeEvents(s, childKey, now));
   }, [act, childKey]);
 
   // 演出を弱める設定（auto は CSS の prefers-reduced-motion に任せる）

@@ -7,6 +7,13 @@ import {
   addChild,
   approveCompletion,
   addPlayTime,
+  bondsOf,
+  familyProgress,
+  giveKakera,
+  setFamilyPromise,
+  weekHighlights,
+  PAIR_BOND,
+  KAKERA_PER_DAY,
   careFor,
   characterForAction,
   claimDaily,
@@ -265,6 +272,69 @@ describe('daily return & goodnight', () => {
   });
 });
 
+describe('family promise (F3)', () => {
+  it('only repeatable actions; flag when the family reaches the target; every child sees it', () => {
+    let { s, id } = setup();
+    s = addChild(s, 'そら', 4, 'eat', day(0));
+    const id2 = s.children[1].id;
+    expect(() => setFamilyPromise(s, 'A02', day(0))).toThrow(); // 週1は選べない
+    s = setFamilyPromise(s, 'A06', day(0));
+    const p = familyProgress(s, '2026-01-05')!;
+    expect(p.target).toBe(9); // 6 + 3×(2人-1)
+    for (let d = 0; d < 4; d++) s = recordAction(s, id, 'A06', 0, day(d));
+    for (let d = 0; d < 4; d++) s = recordAction(s, id2, 'A06', 0, day(d));
+    expect(familyProgress(s, '2026-01-08')!.points).toBe(8);
+    expect(familyProgress(s, '2026-01-08')!.flagged).toBe(false);
+    s = recordAction(s, id2, 'A06', 0, day(4));
+    expect(familyProgress(s, '2026-01-09')!.flagged).toBe(true);
+    for (const c of s.children) expect(c.unseenEvents.filter((e) => e.type === 'flag')).toHaveLength(1);
+    // 同じ週はもう旗が増えない・やくそくも変えられない
+    s = recordAction(s, id, 'A06', 0, day(4));
+    expect(s.family.flags).toHaveLength(1);
+    expect(() => setFamilyPromise(s, 'A07', day(4))).toThrow();
+    // 翌週は新しいやくそく
+    expect(familyProgress(s, '2026-01-12')).toBeNull();
+  });
+});
+
+describe('bonds (E3) and kakera (D2)', () => {
+  it('counts pairs recorded together and announces a special pair once', () => {
+    let { s, id } = setup();
+    s = recordAction(s, id, 'A17', 0, day(0)); // 2体目
+    for (let d = 1; d <= PAIR_BOND; d++) s = recordAction(s, id, 'A06', 0, day(d));
+    const b = bondsOf(child(s));
+    expect(b.lines).toBe(1);
+    expect(b.pairs[0].count).toBe(PAIR_BOND);
+    expect(b.specialPairs).toHaveLength(1);
+    expect(child(s).unseenEvents.filter((e) => e.type === 'pair')).toHaveLength(1);
+    expect(b.diversity).toBe(2);
+  });
+
+  it('giving kakera grows the domain, up to a daily limit', () => {
+    let { s, id } = setup();
+    const starter = child(s).party[0];
+    s = { ...s, children: [{ ...child(s), kakera: { ...child(s).kakera, nature: 5 } }] };
+    for (let k = 0; k < KAKERA_PER_DAY; k++) s = giveKakera(s, id, starter, 'nature', day(0));
+    const comp = child(s).companions[0];
+    expect(comp.stats.nature).toBe(KAKERA_PER_DAY);
+    expect(comp.affection).toBe(KAKERA_PER_DAY);
+    expect(child(s).kakera.nature).toBe(5 - KAKERA_PER_DAY);
+    expect(() => giveKakera(s, id, starter, 'nature', day(0))).toThrow();
+    expect(() => giveKakera(s, id, starter, 'nature', day(1))).not.toThrow();
+    expect(() => giveKakera(s, id, starter, 'eat', day(1))).toThrow(); // かけらがない
+  });
+
+  it('highlights keep this week\'s big moments in order', () => {
+    let { s, id } = setup();
+    s = consumeEvents(s, id, day(0)); // 最初の出会い
+    s = recordAction(s, id, 'A17', 0, day(1));
+    s = consumeEvents(s, id, day(1));
+    const h = weekHighlights(child(s), '2026-01-07');
+    expect(h.map((x) => x.event.type)).toEqual(['encounter', 'encounter']);
+    expect(weekHighlights(child(s), '2026-01-12')).toHaveLength(0);
+  });
+});
+
 describe('summaries', () => {
   it('this week and footprint', () => {
     let { s, id } = setup();
@@ -301,7 +371,9 @@ describe('summaries', () => {
       ],
     };
     const m = deserialize(JSON.stringify(v2));
-    expect(m.version).toBe(3);
+    expect(m.version).toBe(4);
+    expect(m.family).toEqual({ promises: [], flags: [] });
+    expect(m.children[0].bonds).toEqual({});
     expect(m.settings).toMatchObject({ requireApproval: true, reduceMotion: 'auto' });
     expect(m.children[0].playLog).toEqual({});
     expect(m.children[0].companions[0].marks.map((x) => x.stage)).toEqual([1, 2]);

@@ -37,13 +37,15 @@ function migrate(state: GameState): GameState {
     ...state,
     settings: { ...base.settings, ...state.settings },
     // v2 → v3：予告・しるし・まいにちの記録を追加（既存の段階はしるしとして引き継ぐ）
+    // v3 → v4：かぞくのやくそく・つながり・みてみての履歴を追加
+    family: state.family ?? base.family,
     children: state.children.map(migrateChild),
     version: STATE_VERSION,
   };
 }
 
 function migrateChild(c: Child): Child {
-  return { ...c, playLog: c.playLog ?? {}, eventSeen: c.eventSeen ?? {}, companions: c.companions.map(migrateCompanion) };
+  return { ...c, playLog: c.playLog ?? {}, eventSeen: c.eventSeen ?? {}, bonds: c.bonds ?? {}, history: c.history ?? [], companions: c.companions.map(migrateCompanion) };
 }
 
 function migrateCompanion(c: Companion): Companion {

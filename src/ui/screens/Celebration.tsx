@@ -12,6 +12,8 @@ type Step =
   | { kind: 'soon'; characterIds: string[] }
   | { kind: 'nakayoshi'; characterId: string; level: number }
   | { kind: 'daily'; characterId: string; domain: DomainId; season: Season }
+  | { kind: 'flag'; actionId: string }
+  | { kind: 'pair'; characterIds: [string, string] }
   | { kind: 'rejected'; actionIds: string[] };
 
 export const SEASON_LABEL: Record<Season, { name: string; emoji: string }> = {
@@ -39,6 +41,8 @@ function buildSteps(events: GameEvent[]): Step[] {
     else if (e.type === 'daily') first.push({ kind: 'daily', characterId: e.characterId, domain: e.domain, season: e.season });
     else if (e.type === 'ikikawari') first.push({ kind: 'ikikawari', characterId: e.characterId, domain: e.domain, stage: e.stage, actionId: e.actionId });
     else if (e.type === 'ikikawariSoon') soon.push(e.characterId);
+    else if (e.type === 'flag') rest.push({ kind: 'flag', actionId: e.actionId });
+    else if (e.type === 'pair') rest.push({ kind: 'pair', characterIds: e.characterIds });
     else rest.push({ kind: 'nakayoshi', characterId: e.characterId, level: e.level });
   }
   if (soon.length) rest.push({ kind: 'soon', characterIds: [...new Set(soon)] });
@@ -74,6 +78,8 @@ export function Celebration({ child, events, act, onDone }: { child: Child; even
         {step.kind === 'daily' && <DailyStep step={step} child={child} onNext={next} />}
         {step.kind === 'soon' && <SoonStep step={step} child={child} onNext={next} />}
         {step.kind === 'nakayoshi' && <NakayoshiStep step={step} child={child} onNext={next} />}
+        {step.kind === 'flag' && <FlagStep step={step} child={child} onNext={next} />}
+        {step.kind === 'pair' && <PairStep step={step} child={child} onNext={next} />}
         {step.kind === 'record' && <RecordStep step={step} child={child} onNext={next} />}
         {step.kind === 'rejected' && (
           <>
@@ -380,6 +386,56 @@ function NakayoshiStep({ step, child, onNext }: { step: Extract<Step, { kind: 'n
       </div>
       <button className="btn primary big" onClick={onNext}>
         うれしい！
+      </button>
+    </>
+  );
+}
+
+/** F3 かぞくの旗が立った */
+function FlagStep({ step, child, onNext }: { step: Extract<Step, { kind: 'flag' }>; child: Child; onNext: () => void }) {
+  const a = getAction(step.actionId);
+  const msg = 'かぞくの やくそくを まもったよ。はたが たった！ けしきも かわっていくよ';
+  return (
+    <>
+      <h2>
+        🚩 かぞくの はたが たった！ <SpeakButton text={msg} />
+      </h2>
+      <div className="flag-stage">
+        <span className="flag-big">🚩</span>
+        <span className="flag-action">{a.emoji}</span>
+      </div>
+      <div className="party-mini">
+        {child.party.map((id) => (
+          <CharacterSprite key={id} characterId={id} companion={findCompanion(child, id)} size={80} animate />
+        ))}
+      </div>
+      <p className="species-name">みんなで「{a.subcategory}」できたね</p>
+      <p className="small">ホームの けしきに はたが ふえたよ</p>
+      <button className="btn primary big" onClick={onNext}>
+        やったー！
+      </button>
+    </>
+  );
+}
+
+/** E3 なかよしペア：一緒にたくさん記録した2体 */
+function PairStep({ step, child, onNext }: { step: Extract<Step, { kind: 'pair' }>; child: Child; onNext: () => void }) {
+  const [a, b] = step.characterIds.map((id) => getCharacter(id));
+  const msg = `${a.name}と ${b.name}が なかよしペアに なったよ`;
+  return (
+    <>
+      <h2>
+        💞 なかよしペア！ <SpeakButton text={msg} />
+      </h2>
+      <div className="pair-stage">
+        <CharacterSprite characterId={a.id} companion={findCompanion(child, a.id)} size={110} animate />
+        <span className="pair-link">🔗</span>
+        <CharacterSprite characterId={b.id} companion={findCompanion(child, b.id)} size={110} animate />
+      </div>
+      <p className="species-name">{msg}</p>
+      <p className="small">いっしょに でかけると、たすけあえるように なったよ</p>
+      <button className="btn primary big" onClick={onNext}>
+        すてき！
       </button>
     </>
   );

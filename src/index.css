@@ -9,6 +9,11 @@
   --track: #f4e9dc;
   --shadow: 0 4px 0 rgba(120, 80, 40, 0.08), 0 8px 24px rgba(120, 80, 40, 0.08);
   --radius: 20px;
+  --sky: #dff1ff;
+  --hill: #b9e08f;
+  --river: #8fd0f2;
+  --leaves: #5fb35a;
+  --trunk: #9a6b45;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,7 +24,17 @@
     --ink-soft: #bba99b;
     --line: #463a33;
     --track: #3d332d;
+  --sky: #26344a;
+  --hill: #4d6a3a;
+  --river: #3f6f8c;
+  --leaves: #3f7f3c;
+  --trunk: #6e4c33;
     --shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+    --sky: #26344a;
+    --hill: #4d6a3a;
+    --river: #3f6f8c;
+    --leaves: #3f7f3c;
+    --trunk: #6e4c33;
     color-scheme: dark;
   }
 }
@@ -30,6 +45,11 @@
   --ink-soft: #bba99b;
   --line: #463a33;
   --track: #3d332d;
+  --sky: #26344a;
+  --hill: #4d6a3a;
+  --river: #3f6f8c;
+  --leaves: #3f7f3c;
+  --trunk: #6e4c33;
   --shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
   color-scheme: dark;
 }
@@ -391,3 +411,69 @@ h3 { font-size: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   :root[data-motion='auto'] *, :root[data-motion='auto'] *::before, :root[data-motion='auto'] *::after { animation: none !important; transition: none !important; }
 }
+
+/* ===== 第2段階：景色（E1）・かぞくのやくそく（F3）・つながりの輪（E3）・かけら（D2）・みてみて（F1） ===== */
+.scenery { position: relative; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.scenery svg { display: block; width: 100%; height: 110px; }
+.scenery .sky { fill: var(--sky); }
+.scenery .sun { fill: #ffd45c; }
+.scenery .hill { fill: var(--hill); }
+.scenery .river { fill: var(--river); }
+.scenery .grass, .scenery .stem { stroke: var(--leaves); }
+.scenery .leaves { fill: var(--leaves); }
+.scenery .trunk { fill: var(--trunk); }
+.scenery .flower.f0 { fill: #ff9db8; } .scenery .flower.f1 { fill: #ffd45c; } .scenery .flower.f2 { fill: #b79cff; }
+.scenery .birds { stroke: var(--ink-soft); }
+.scenery .pole { stroke: var(--ink); }
+.scenery .flag { fill: #ff6b5b; }
+.scenery .flag.pending { fill: #ff6b5b; opacity: 0.55; }
+.scenery-caption { position: absolute; left: 10px; top: 8px; font-weight: 800; font-size: 0.85rem; color: var(--ink); background: color-mix(in srgb, var(--card) 80%, transparent); padding: 2px 10px; border-radius: 999px; }
+.scenery-caption small { font-weight: 500; color: var(--ink-soft); }
+
+.promise-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 8px; }
+.promise-card h2 { font-size: 1.05rem; margin: 0; }
+.promise-body { display: flex; gap: 12px; align-items: center; background: none; border: 2px dashed var(--line); border-radius: 16px; padding: 10px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.promise-body:disabled { cursor: default; }
+.promise-emoji { font-size: 2.2rem; }
+.promise-main { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.promise-meter { display: block; height: 10px; background: var(--track); border-radius: 999px; overflow: hidden; }
+.promise-meter span { display: block; height: 100%; background: #ff6b5b; border-radius: 999px; transition: width 0.4s ease; }
+.flag-done { font-weight: 800; color: #e0533f; font-size: 0.85rem; }
+
+.home-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.mitemite-btn { font-weight: 800; }
+
+.ring-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 6px; justify-items: center; }
+.ring-card h3 { margin: 0; justify-self: start; }
+.ring-card > .small { justify-self: start; margin: 0; }
+.bond-ring { display: grid; gap: 8px; justify-items: center; max-width: 100%; }
+.bond-canvas { position: relative; max-width: 100%; }
+.bond-canvas svg { position: absolute; inset: 0; }
+.ring-guide { stroke: var(--line); stroke-width: 2; stroke-dasharray: 4 6; }
+.bond-line { stroke: #f29bb6; opacity: 0.55; }
+.bond-line.special { stroke: #e0538a; opacity: 0.9; }
+.ring-node { position: absolute; width: 52px; height: 52px; border-radius: 50%; background: var(--card); border: 3px solid; display: grid; place-items: center; overflow: hidden; }
+.bond-stats { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 0.85rem; }
+
+.kakera-give { display: grid; gap: 4px; justify-items: center; }
+.kakera-give .small { margin: 0; }
+.kakera-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.kakera-btn { display: grid; justify-items: center; width: 54px; padding: 6px 0; border-radius: 14px; border: 3px solid; background: var(--card); color: inherit; font-size: 1.4rem; cursor: pointer; }
+.kakera-btn small { font-size: 0.7rem; }
+.kakera-btn:disabled { opacity: 0.4; cursor: default; }
+.partners { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.partner { font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; border: 2px solid var(--line); }
+.partner.special { border-color: #e0538a; font-weight: 700; }
+
+.flag-stage { position: relative; font-size: 5rem; line-height: 1; }
+.flag-big { display: inline-block; animation: popIn 0.6s ease-out; }
+.flag-action { position: absolute; right: -14px; bottom: 0; font-size: 2rem; }
+.pair-stage { display: flex; align-items: center; gap: 4px; }
+.pair-link { font-size: 1.8rem; }
+
+.mitemite-count { margin: 0; font-size: 0.8rem; color: var(--ink-soft); }
+.mitemite-bar { display: flex; gap: 4px; width: 80%; }
+.mitemite-bar span { flex: 1; height: 6px; border-radius: 999px; background: var(--track); }
+.mitemite-bar span.on { background: var(--primary); }
+.promise-list { display: grid; gap: 8px; }
+.promise-list .small { margin: 0; font-weight: 700; }

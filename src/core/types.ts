@@ -103,6 +103,8 @@ export interface Companion {
   stageTally: Partial<Record<DomainId, Record<string, number>>>;
   /** 生えたしるし。actionId はその段階で一番多く記録した行動（形の分岐） */
   marks: Mark[];
+  /** かけらをもらった日と数（ちょうどいい：1日に上限まで） */
+  kakeraFed?: { date: string; count: number };
 }
 
 export interface PendingIkikawari {
@@ -145,6 +147,8 @@ export type GameEvent =
   | { type: 'ikikawariSoon'; characterId: string; domain: DomainId; stage: number }
   | { type: 'nakayoshi'; characterId: string; level: number }
   | { type: 'daily'; characterId: string; domain: DomainId; season: Season }
+  | { type: 'flag'; actionId: string; weekKey: string }
+  | { type: 'pair'; characterIds: [string, string] }
   | { type: 'rejected'; actionId: string };
 
 export interface Child {
@@ -176,6 +180,36 @@ export interface Child {
   extension?: { date: string; minutes: number };
   /** 演出ごとの再生回数（3回目からは短縮版） */
   eventSeen: Record<string, number>;
+  /** つながり：'c_A01|c_A07' → 2体が一緒にパーティにいて記録した回数（E3） */
+  bonds: Record<string, number>;
+  /** 見終えた出来事（F1 みてみて用、新しい順に最大 HISTORY_MAX 件） */
+  history: HistoryEntry[];
+}
+
+export interface HistoryEntry {
+  at: string;
+  date: string;
+  event: GameEvent;
+}
+
+/** かぞくのやくそく（F3）：週に1つ、家族みんなで取り組む行動 */
+export interface FamilyPromise {
+  weekKey: string;
+  actionId: string;
+  /** 旗が立つポイント（行動の重みの合計） */
+  target: number;
+  setAt: string;
+}
+
+export interface FamilyFlag {
+  weekKey: string;
+  actionId: string;
+  at: string;
+}
+
+export interface FamilyState {
+  promises: FamilyPromise[];
+  flags: FamilyFlag[];
 }
 
 export interface Settings {
@@ -193,4 +227,5 @@ export interface GameState {
   children: Child[];
   completions: Completion[];
   settings: Settings;
+  family: FamilyState;
 }
