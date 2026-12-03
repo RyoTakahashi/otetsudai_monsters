@@ -7,6 +7,15 @@ import {
   addChild,
   approveCompletion,
   addPlayTime,
+  placeKakera,
+  removeSumikaItem,
+  travelers,
+  tryGift,
+  giftHints,
+  quizFor,
+  finishQuiz,
+  quizTitle,
+  TROUBLE_DRAMA,
   bondsOf,
   familyProgress,
   giveKakera,
@@ -335,6 +344,79 @@ describe('bonds (E3) and kakera (D2)', () => {
   });
 });
 
+describe('phase 3', () => {
+  const withKakera = (s: GameState, d: keyof GameState['children'][0]['kakera'], n: number): GameState => ({ ...s, children: [{ ...child(s), kakera: { ...child(s).kakera, [d]: n } }] });
+
+  it('sumika: placing kakera brings a traveler one step closer, once per action, and can complete an encounter', () => {
+    let { s, id } = setup();
+    s = recordAction(s, id, 'A32', 0, day(0));
+    s = recordAction(s, id, 'A32', 0, day(1)); // 2/3
+    const dom = getAction('A32').domain;
+    expect(travelers(child(s))[0]).toMatchObject({ progress: 2, boosted: false });
+    s = withKakera(s, dom, 2);
+    s = placeKakera(s, id, dom, 0, day(1));
+    expect(child(s).party).toContain('c_A32');
+    expect(child(s).kakera[dom]).toBe(1);
+    expect(() => placeKakera(s, id, dom, 0, day(1))).toThrow(); // 同じマス
+    s = removeSumikaItem(s, id, 0);
+    expect(child(s).kakera[dom]).toBe(2);
+  });
+
+  it('sumika boost alone cannot meet a character (real action comes first)', () => {
+    let { s, id } = setup();
+    s = recordAction(s, id, 'A32', 0, day(0)); // 1/3
+    const dom = getAction('A32').domain;
+    s = withKakera(s, dom, 3);
+    s = placeKakera(s, id, dom, 0, day(0));
+    s = placeKakera(s, id, dom, 1, day(0));
+    expect(child(s).encounterProgress.A32).toBe(2);
+    expect(child(s).unseenEvents.at(-1)).toMatchObject({ type: 'omukae', progress: 2 });
+  });
+
+  it('favorite search: one try a day, hints in order, found on hit', () => {
+    let { s, id } = setup();
+    const starter = child(s).party[0];
+    const fav = getAction(starter.slice(2)).character.favorite;
+    const others = (['berry', 'leaf', 'water', 'sun', 'seed'] as const).filter((g) => g !== fav);
+    s = tryGift(s, id, starter, others[0], day(0));
+    expect(() => tryGift(s, id, starter, others[1], day(0))).toThrow();
+    expect(giftHints(child(s), starter)).toHaveLength(1);
+    s = tryGift(s, id, starter, fav, day(1));
+    expect(child(s).companions[0].favorite.found).toBe(true);
+    expect(() => tryGift(s, id, starter, fav, day(2))).toThrow();
+  });
+
+  it('quiz: deterministic questions from met companions, reward once a day, titles', () => {
+    let { s, id } = setup(5);
+    expect(quizFor(child(s), '2026-01-05')).toHaveLength(0); // 1体だけ
+    s = recordAction(s, id, 'A17', 0, day(0));
+    const q1 = quizFor(child(s), '2026-01-05');
+    expect(q1).toHaveLength(3);
+    expect(quizFor(child(s), '2026-01-05')).toEqual(q1);
+    for (const q of q1) expect(q.choices).toContain(q.answer as never);
+    s = finishQuiz(s, id, 'eat', day(0));
+    s = finishQuiz(s, id, 'eat', day(0));
+    expect(child(s).kakera.eat).toBe(1);
+    expect(quizTitle(child(s))).toBe('はじめての せんせい');
+    const { s: s3 } = setup(3);
+    expect(quizFor(child(s3), '2026-01-05')).toHaveLength(0); // 4歳以下は出さない
+  });
+
+  it('daily trouble: chosen at the daily return, solved by doing that action', () => {
+    let { s, id } = setup();
+    s = consumeEvents(s, id);
+    s = claimDaily(s, id, day(1));
+    const tr = child(s).trouble!;
+    expect(tr).toMatchObject({ date: '2026-01-06', solved: false });
+    expect(TROUBLE_DRAMA[getAction(tr.actionId).domain].thanks).toBeTruthy();
+    const before = child(s).companions[0].affection;
+    s = recordAction(s, id, tr.actionId, 0, day(1));
+    expect(child(s).trouble!.solved).toBe(true);
+    expect(child(s).unseenEvents.some((e) => e.type === 'trouble')).toBe(true);
+    expect(child(s).companions[0].affection).toBeGreaterThan(before + 1);
+  });
+});
+
 describe('summaries', () => {
   it('this week and footprint', () => {
     let { s, id } = setup();
@@ -371,7 +453,9 @@ describe('summaries', () => {
       ],
     };
     const m = deserialize(JSON.stringify(v2));
-    expect(m.version).toBe(4);
+    expect(m.version).toBe(5);
+    expect(m.children[0].sumika).toEqual([]);
+    expect(m.children[0].companions[0].favorite).toEqual({ found: false, tried: [] });
     expect(m.family).toEqual({ promises: [], flags: [] });
     expect(m.children[0].bonds).toEqual({});
     expect(m.settings).toMatchObject({ requireApproval: true, reduceMotion: 'auto' });

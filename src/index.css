@@ -477,3 +477,50 @@ h3 { font-size: 1rem; }
 .mitemite-bar span.on { background: var(--primary); }
 .promise-list { display: grid; gap: 8px; }
 .promise-list .small { margin: 0; font-weight: 700; }
+
+/* ===== 第3段階：すみか（③）・こまりごと（B1）・すきなもの さがし（C2）・クイズ（F2）・音（B3/G3） ===== */
+.sumika { display: grid; gap: 12px; }
+.sumika > .small { margin: 0; }
+.sumika-grid { display: grid; gap: 4px; background: var(--hill); border-radius: var(--radius); padding: 8px; box-shadow: var(--shadow); }
+.sumika-cell { position: relative; aspect-ratio: 1; max-width: 100%; border: 2px dashed color-mix(in srgb, var(--ink) 15%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--card) 35%, transparent); padding: 0; cursor: pointer; display: grid; place-items: center; }
+.sumika-cell.filled { border: 2px solid var(--dc); background: color-mix(in srgb, var(--card) 70%, transparent); }
+.sumika-item { font-size: 1.6rem; }
+.sumika-visitor { position: absolute; right: -6px; bottom: -8px; pointer-events: none; }
+.kakera-bag h3, .omukae h3 { margin: 0 0 6px; }
+.kakera-chip { padding: 2px 8px; border-radius: 999px; border: 2px solid; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.kakera-chip.empty { opacity: 0.4; }
+.omukae { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
+.traveler { position: relative; display: grid; gap: 2px; padding-top: 26px; }
+.traveler .small { margin: 0; }
+.road { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+.road span:not(.road-home) { flex: 1; height: 8px; border-radius: 999px; background: var(--track); }
+.road span.on { background: var(--primary); }
+.road-home { font-size: 1.2rem; }
+.traveler-sprite { position: absolute; top: -8px; left: calc(var(--p) * 80%); transition: left 0.6s ease; }
+
+.trouble-card { display: flex; gap: 10px; align-items: center; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 14px; border: 2px solid #ffd45c; }
+.trouble-card.solved { border-color: #7cc142; }
+.trouble-main { display: grid; gap: 4px; min-width: 0; justify-items: start; }
+.trouble-main h2 { font-size: 1rem; margin: 0; }
+.trouble-main .small { margin: 0; }
+
+.fav-search { display: grid; gap: 4px; justify-items: center; }
+.fav-search .small { margin: 0; }
+.fav-hint { margin: 0; font-weight: 700; font-size: 0.9rem; }
+.fav-found { margin: 0; font-weight: 800; }
+.gift-btn.small { width: 56px; height: 56px; border-radius: 16px; font-size: 1.4rem; }
+.gift-btn.small small { font-size: 0.6rem; }
+.gift-btn.tried, .gift-btn:disabled { opacity: 0.45; }
+
+.quiz-card { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.quiz-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.quiz-choice { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-radius: 16px; border: 3px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.quiz-choice small { font-size: 0.7rem; font-weight: 700; overflow-wrap: anywhere; }
+.quiz-emoji { font-size: 2rem; }
+.quiz-choice.right { border-color: #2fa463; background: color-mix(in srgb, #2fa463 15%, var(--card)); }
+.quiz-choice.wrong { border-color: #e0a03f; }
+.quiz-choice.dim { opacity: 0.45; }
+
+.kuchiguse { background: none; border: 2px solid var(--line); border-radius: 999px; padding: 4px 14px; font: inherit; font-weight: 800; color: inherit; cursor: pointer; }
+.motif-btn { background: none; border: none; font-size: 0.9rem; cursor: pointer; padding: 0 4px; }
+.tabbar .tab-label { font-size: 0.68rem; }

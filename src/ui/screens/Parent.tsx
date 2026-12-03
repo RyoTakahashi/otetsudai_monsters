@@ -326,6 +326,14 @@ function SettingsPanel({ state, act, onReset }: { state: GameState; act: Act; on
         </div>
         <p className="small">「おだやか」は揺れ・拡大・きらめきの動きを止めます。点滅する演出は使っていません。演出はどれも「とばす」で飛ばせ、同じ演出の3回目からは短くなります。</p>
       </div>
+      <label className="toggle-row">
+        <input type="checkbox" checked={state.settings.sound} onChange={(e) => act((s) => updateSettings(s, { sound: e.target.checked }))} />
+        <span>
+          <strong>鳴き声・うた</strong>
+          <br />
+          <span className="small">仲間の鳴き声や、行動の合図のうたを鳴らします（仮の合成音。音量は小さめ）。読み上げ（🔊）はこの設定に関係なく使えます。</span>
+        </span>
+      </label>
       <div className="form-card">
         <h3>1日に あそべる じかん（こどもごと）</h3>
         <select id="daily-limit" className="input" value={state.settings.dailyLimitMinutes ?? 0} onChange={(e) => act((s) => updateSettings(s, { dailyLimitMinutes: Number(e.target.value) || undefined }))}>

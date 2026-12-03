@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DOMAINS, KAKERA_PER_DAY, PARTY_MAX, bondKey, bondsOf, canCareToday, findAction, giveKakera, kakeraFedToday, careFor, findCompanion, getAction, getCharacter, getDomain, setParty, type Child } from '../../core';
+import { DOMAINS, GIFTS, KAKERA_PER_DAY, canTryGift, giftHints, tryGift, PARTY_MAX, bondKey, bondsOf, canCareToday, findAction, giveKakera, kakeraFedToday, careFor, findCompanion, getAction, getCharacter, getDomain, setParty, type Child } from '../../core';
 import type { Act } from '../useGame';
 import { CharacterSprite } from '../components/CharacterSprite';
 import { Radar } from '../components/Radar';
@@ -143,6 +143,7 @@ export function CompanionModal({ child, characterId, today, act, onClose, onAddT
             </span>
           ))}
         </div>
+        <FavoriteSearch child={child} characterId={characterId} today={today} act={act} />
         <KakeraGive child={child} characterId={characterId} today={today} act={act} />
         {(() => {
           const partners = bondsOf(child).pairs.filter((p) => p.a === characterId || p.b === characterId);
@@ -219,6 +220,47 @@ function KakeraGive({ child, characterId, today, act }: { child: Child; characte
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** C2 すきなもの さがし：1日1回ためして、ヒントで しぼりこむ */
+function FavoriteSearch({ child, characterId, today, act }: { child: Child; characterId: string; today: string; act: Act }) {
+  const comp = findCompanion(child, characterId);
+  if (!comp) return null;
+  const ch = getCharacter(characterId);
+  if (comp.favorite.found) {
+    const g = GIFTS.find((x) => x.id === ch.favorite)!;
+    return (
+      <p className="fav-found">
+        💖 すきなもの：{g.emoji} {g.name}
+      </p>
+    );
+  }
+  const hints = giftHints(child, characterId);
+  const can = canTryGift(child, characterId, today);
+  return (
+    <div className="fav-search">
+      <p className="small">
+        すきなもの さがし（1にち 1かい）<SpeakButton text={hints.length ? `ヒント。${hints.join('。')}` : 'なにが すきかな？ ためして みよう'} />
+      </p>
+      {hints.map((h) => (
+        <p key={h} className="fav-hint">
+          💡 {h}
+        </p>
+      ))}
+      <div className="kakera-row">
+        {GIFTS.map((g) => {
+          const tried = comp.favorite.tried.includes(g.id);
+          return (
+            <button key={g.id} className={`gift-btn small ${tried ? 'tried' : ''}`} disabled={!can || tried} onClick={() => act((s, now) => tryGift(s, child.id, characterId, g.id, now))}>
+              <span>{g.emoji}</span>
+              <small>{tried ? 'ちがった' : g.name}</small>
+            </button>
+          );
+        })}
+      </div>
+      {!can && <p className="small">また あした ためして みよう</p>}
     </div>
   );
 }

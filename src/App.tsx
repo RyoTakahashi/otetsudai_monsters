@@ -9,8 +9,10 @@ import { Zukan } from './ui/screens/Zukan';
 import { Parent, PinGate } from './ui/screens/Parent';
 import { Celebration } from './ui/screens/Celebration';
 import { GoodnightModal, SleepScreen } from './ui/screens/Goodnight';
+import { Sumika } from './ui/screens/Sumika';
+import { setSoundEnabled } from './ui/sound';
 
-type Tab = 'home' | 'nakama' | 'zukan' | 'parent';
+type Tab = 'home' | 'nakama' | 'sumika' | 'zukan' | 'parent';
 
 const PARTY_TUTORIAL = 'party';
 /** 遊んだ時間を記録する間隔（秒） */
@@ -54,6 +56,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.motion = motion;
   }, [motion]);
+  const soundOn = state?.settings.sound ?? true;
+  useEffect(() => setSoundEnabled(soundOn), [soundOn]);
 
   // G1 きょうのひとつ：その日はじめて子どもの画面を開いたとき
   const asleep = child ? isAsleep(child, today) : false;
@@ -115,6 +119,7 @@ export default function App() {
         {tab === 'nakama' && !asleep && (
           <Nakama child={child} today={today} act={act} openId={openCompanion} onOpen={setOpenCompanion} tutorial={showPartyTutorial} onTutorialDone={() => act((s) => markTutorialSeen(s, child.id, PARTY_TUTORIAL))} />
         )}
+        {tab === 'sumika' && !asleep && <Sumika child={child} act={act} />}
         {tab === 'zukan' && !asleep && <Zukan state={state} child={child} today={today} act={act} onRecorded={onRecorded} />}
         {tab === 'parent' &&
           (unlocked ? (
@@ -147,6 +152,7 @@ export default function App() {
           [
             ['home', '🏠', 'ホーム'],
             ['nakama', '🐾', 'なかま'],
+            ['sumika', '🏞', 'すみか'],
             ['zukan', '📖', 'ずかん'],
             ['parent', '🔒', 'おうちのひと'],
           ] as const

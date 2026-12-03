@@ -93,3 +93,19 @@ export const KAKERA_PER_DAY = 3;
 
 /** みてみて用に残す出来事の数 */
 export const HISTORY_MAX = 200;
+
+// ===== 第3段階：すみか・クイズ・こまりごと =====
+
+/** すみかのマス（6×4） */
+export const SUMIKA_COLS = 6;
+export const SUMIKA_CELLS = 24;
+
+/** すみかの素材で近づけるのは、1つの行動につき1回・1ポイントまで（実際の行動が主役） */
+export const SUMIKA_BOOST = 1;
+
+/** こまりごとを解決したときのなかよし度 */
+export const TROUBLE_AFFECTION = 2;
+
+/** クイズを出せる年齢（3歳と6歳の出し分け：5歳から） */
+export const QUIZ_MIN_AGE = 5;
+export const QUIZ_QUESTIONS = 3;

@@ -38,6 +38,7 @@ function migrate(state: GameState): GameState {
     settings: { ...base.settings, ...state.settings },
     // v2 → v3：予告・しるし・まいにちの記録を追加（既存の段階はしるしとして引き継ぐ）
     // v3 → v4：かぞくのやくそく・つながり・みてみての履歴を追加
+    // v4 → v5：すみか・すきなもの さがし・クイズ・こまりごと・音の設定を追加
     family: state.family ?? base.family,
     children: state.children.map(migrateChild),
     version: STATE_VERSION,
@@ -45,10 +46,11 @@ function migrate(state: GameState): GameState {
 }
 
 function migrateChild(c: Child): Child {
-  return { ...c, playLog: c.playLog ?? {}, eventSeen: c.eventSeen ?? {}, bonds: c.bonds ?? {}, history: c.history ?? [], companions: c.companions.map(migrateCompanion) };
+  return { ...c, playLog: c.playLog ?? {}, eventSeen: c.eventSeen ?? {}, bonds: c.bonds ?? {}, history: c.history ?? [], sumika: c.sumika ?? [], sumikaBoosted: c.sumikaBoosted ?? [], quiz: c.quiz ?? { rounds: 0 }, companions: c.companions.map(migrateCompanion) };
 }
 
-function migrateCompanion(c: Companion): Companion {
+function migrateCompanion(raw: Companion): Companion {
+  const c = { ...raw, favorite: raw.favorite ?? { found: false, tried: [] } };
   if (c.marks) return c;
   const marks: Companion['marks'] = [];
   for (const [domain, stage] of Object.entries(c.stages) as [keyof Companion['stages'], number][]) {

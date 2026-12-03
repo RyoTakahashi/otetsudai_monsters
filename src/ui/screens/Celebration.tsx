@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { COMPACT_MAX_AGE, DOMAINS, GIFTS, NAKAYOSHI_NAMES, SHORT_AFTER, findCompanion, getAction, getCharacter, getDomain, giveGift, type Child, type DomainId, type GameEvent, type GiftId, type Season } from '../../core';
+import { COMPACT_MAX_AGE, ENCOUNTER_POINTS, TROUBLE_DRAMA, DOMAINS, GIFTS, NAKAYOSHI_NAMES, SHORT_AFTER, findCompanion, getAction, getCharacter, getDomain, giveGift, type Child, type DomainId, type GameEvent, type GiftId, type Season } from '../../core';
 import type { Act } from '../useGame';
 import { CharacterSprite } from '../components/CharacterSprite';
 import { Modal, SpeakButton } from '../components/common';
+import { playChorus, playCry, playMotif } from '../sound';
 
 type Step =
   | { kind: 'record'; actionIds: string[]; points: Partial<Record<DomainId, number>>; partyIds: string[] }
@@ -13,6 +14,8 @@ type Step =
   | { kind: 'nakayoshi'; characterId: string; level: number }
   | { kind: 'daily'; characterId: string; domain: DomainId; season: Season }
   | { kind: 'flag'; actionId: string }
+  | { kind: 'trouble'; characterId: string; actionId: string }
+  | { kind: 'omukae'; actionId: string; progress: number; needed: number }
   | { kind: 'pair'; characterIds: [string, string] }
   | { kind: 'rejected'; actionIds: string[] };
 
@@ -42,6 +45,8 @@ function buildSteps(events: GameEvent[]): Step[] {
     else if (e.type === 'ikikawari') first.push({ kind: 'ikikawari', characterId: e.characterId, domain: e.domain, stage: e.stage, actionId: e.actionId });
     else if (e.type === 'ikikawariSoon') soon.push(e.characterId);
     else if (e.type === 'flag') rest.push({ kind: 'flag', actionId: e.actionId });
+    else if (e.type === 'trouble') rest.unshift({ kind: 'trouble', characterId: e.characterId, actionId: e.actionId });
+    else if (e.type === 'omukae') rest.push({ kind: 'omukae', actionId: e.actionId, progress: e.progress, needed: e.needed });
     else if (e.type === 'pair') rest.push({ kind: 'pair', characterIds: e.characterIds });
     else rest.push({ kind: 'nakayoshi', characterId: e.characterId, level: e.level });
   }
@@ -63,6 +68,17 @@ export function Celebration({ child, events, act, onDone }: { child: Child; even
   if (!step) return null;
   const next = () => (i + 1 >= steps.length ? onDone() : setI(i + 1));
   // 3回目からは短縮版。小さい子は説明の文を減らす
+  // 鳴き声・うた（設定で OFF にできる）
+  useEffect(() => {
+    if (!step) return;
+    if (step.kind === 'record') {
+      const d = Object.keys(step.points)[0] as DomainId | undefined;
+      if (d) playMotif(d);
+    } else if (step.kind === 'daily' || step.kind === 'nakayoshi' || step.kind === 'trouble') playCry(step.characterId);
+    else if (step.kind === 'encounter') playCry(step.characterId, 0.2);
+    else if (step.kind === 'flag') playChorus(child.party);
+    else if (step.kind === 'pair') playChorus(step.characterIds);
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const short = (type: string) => (child.eventSeen[type] ?? 0) >= SHORT_AFTER;
   const compact = child.age <= COMPACT_MAX_AGE;
 
@@ -78,6 +94,8 @@ export function Celebration({ child, events, act, onDone }: { child: Child; even
         {step.kind === 'daily' && <DailyStep step={step} child={child} onNext={next} />}
         {step.kind === 'soon' && <SoonStep step={step} child={child} onNext={next} />}
         {step.kind === 'nakayoshi' && <NakayoshiStep step={step} child={child} onNext={next} />}
+        {step.kind === 'trouble' && <TroubleStep step={step} child={child} onNext={next} />}
+        {step.kind === 'omukae' && <OmukaeStep step={step} onNext={next} />}
         {step.kind === 'flag' && <FlagStep step={step} child={child} onNext={next} />}
         {step.kind === 'pair' && <PairStep step={step} child={child} onNext={next} />}
         {step.kind === 'record' && <RecordStep step={step} child={child} onNext={next} />}
@@ -436,6 +454,59 @@ function PairStep({ step, child, onNext }: { step: Extract<Step, { kind: 'pair' 
       <p className="small">いっしょに でかけると、たすけあえるように なったよ</p>
       <button className="btn primary big" onClick={onNext}>
         すてき！
+      </button>
+    </>
+  );
+}
+
+/** B1 こまりごと解決：ありがとう */
+function TroubleStep({ step, child, onNext }: { step: Extract<Step, { kind: 'trouble' }>; child: Child; onNext: () => void }) {
+  const ch = getCharacter(step.characterId);
+  const a = getAction(step.actionId);
+  const line = TROUBLE_DRAMA[a.domain].thanks;
+  return (
+    <>
+      <h2>
+        😊 こまりごと かいけつ！ <SpeakButton text={`${ch.name}。${line}`} />
+      </h2>
+      <div className="nakayoshi-stage level-3">
+        <CharacterSprite characterId={ch.id} companion={findCompanion(child, ch.id)} size={140} animate />
+      </div>
+      <p className="species-name">{line}</p>
+      <p className="small">
+        {a.emoji} {a.subcategory}で {ch.name}を たすけたよ
+      </p>
+      <button className="btn primary big" onClick={onNext}>
+        どういたしまして！
+      </button>
+    </>
+  );
+}
+
+/** A3 おむかえの旅：すみかの素材で道ができて、1歩近づいた */
+function OmukaeStep({ step, onNext }: { step: Extract<Step, { kind: 'omukae' }>; onNext: () => void }) {
+  const ch = getCharacter(`c_${step.actionId}`);
+  const msg = 'みちが できて、だれかが ちかづいて きたよ';
+  return (
+    <>
+      <h2>
+        🛤 みちが できた！ <SpeakButton text={msg} />
+      </h2>
+      <div className="clue-stage">
+        <CharacterSprite characterId={ch.id} size={110} silhouette />
+      </div>
+      <div className="footprints">
+        {Array.from({ length: step.needed || ENCOUNTER_POINTS }, (_, k) => (
+          <span key={k} className={k < step.progress ? 'on' : ''}>
+            🐾
+          </span>
+        ))}
+      </div>
+      <p className="small">
+        あと すこし。{getAction(step.actionId).emoji} を やってみると であえるよ
+      </p>
+      <button className="btn primary big" onClick={onNext}>
+        たのしみ！
       </button>
     </>
   );
