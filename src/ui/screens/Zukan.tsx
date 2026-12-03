@@ -1,15 +1,19 @@
 import { useState } from 'react';
-import { ACTIONS, DOMAINS, characterForAction, findCompanion, getAction, visibleActions, type Child, type GameState } from '../../core';
+import { ACTIONS, DOMAINS, canQuiz, quizTitle, characterForAction, findCompanion, getAction, visibleActions, type Child, type GameState } from '../../core';
 import type { Act } from '../useGame';
 import { ActionPanel } from '../components/ActionPanel';
 import { CharacterSprite } from '../components/CharacterSprite';
 import { ZukanCard } from '../components/ZukanCard';
 import { Modal, SpeakButton } from '../components/common';
+import { Quiz } from './Quiz';
+import { kuchiguse, playCry } from '../sound';
 
 export function Zukan({ state, child, today, act, onRecorded }: { state: GameState; child: Child; today: string; act: Act; onRecorded: (actionId: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const visible = new Set(visibleActions(child).map((a) => a.id));
   const metCount = child.companions.length;
+  const [quiz, setQuiz] = useState(false);
+  const title = quizTitle(child);
 
   return (
     <div className="zukan">
@@ -21,6 +25,15 @@ export function Zukan({ state, child, today, act, onRecorded }: { state: GameSta
           {metCount}/{ACTIONS.length}
         </span>
       </div>
+      {canQuiz(child) && (
+        <section className="quiz-card">
+          <button className="btn primary" onClick={() => setQuiz(true)}>
+            ❓ おやこ クイズを だす
+          </button>
+          <span className="small">{title ? `🎓 ${title}（${child.quiz.rounds}かい）` : 'おうちのひとに もんだいを だそう'}</span>
+        </section>
+      )}
+      {quiz && <Quiz child={child} today={today} act={act} onClose={() => setQuiz(false)} />}
       {DOMAINS.map((d) => (
         <section key={d.id} className="zukan-line" style={{ borderTopColor: d.color }}>
           <h3 style={{ color: d.color }}>
@@ -52,6 +65,11 @@ export function Zukan({ state, child, today, act, onRecorded }: { state: GameSta
                 <CharacterSprite characterId={ch.id} companion={comp} size={130} silhouette={!comp} animate={!!comp} />
                 <p className="species-name">{comp ? ch.name : '？？？'}</p>
                 {comp && <p className="small">{ch.description}</p>}
+                {comp && (
+                  <button className="kuchiguse" onClick={() => playCry(ch.id)}>
+                    🎵 「{kuchiguse(ch.name)}」
+                  </button>
+                )}
                 <ZukanCard action={a} />
                 {visible.has(a.id) ? (
                   <ActionPanel

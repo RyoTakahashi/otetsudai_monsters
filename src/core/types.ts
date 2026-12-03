@@ -105,6 +105,8 @@ export interface Companion {
   marks: Mark[];
   /** かけらをもらった日と数（ちょうどいい：1日に上限まで） */
   kakeraFed?: { date: string; count: number };
+  /** C2 すきなもの さがし：見つけたか、試したもの、最後に試した日 */
+  favorite: { found: boolean; tried: GiftId[]; lastTriedDate?: string };
 }
 
 export interface PendingIkikawari {
@@ -149,6 +151,8 @@ export type GameEvent =
   | { type: 'daily'; characterId: string; domain: DomainId; season: Season }
   | { type: 'flag'; actionId: string; weekKey: string }
   | { type: 'pair'; characterIds: [string, string] }
+  | { type: 'trouble'; characterId: string; actionId: string }
+  | { type: 'omukae'; actionId: string; progress: number; needed: number }
   | { type: 'rejected'; actionId: string };
 
 export interface Child {
@@ -182,8 +186,23 @@ export interface Child {
   eventSeen: Record<string, number>;
   /** つながり：'c_A01|c_A07' → 2体が一緒にパーティにいて記録した回数（E3） */
   bonds: Record<string, number>;
+  /** その日のこまりごと（B1）。きょうのひとつで決まる */
+  trouble?: { date: string; characterId: string; actionId: string; solved: boolean };
+  /** ③ すみかに置いたもの */
+  sumika: SumikaItem[];
+  /** すみかの素材で一度だけ近づけた行動（おむかえ A3） */
+  sumikaBoosted: string[];
+  /** F2 おやこクイズを出題した回数と、最後にかけらをもらった日 */
+  quiz: { rounds: number; lastRewardDate?: string };
   /** 見終えた出来事（F1 みてみて用、新しい順に最大 HISTORY_MAX 件） */
   history: HistoryEntry[];
+}
+
+export interface SumikaItem {
+  domain: DomainId;
+  /** マスの番号（0〜SUMIKA_CELLS-1） */
+  cell: number;
+  at: string;
 }
 
 export interface HistoryEntry {
@@ -220,6 +239,8 @@ export interface Settings {
   reduceMotion: 'auto' | 'on' | 'off';
   /** 1日に遊べる分数（こどもごと）。なしなら上限なし */
   dailyLimitMinutes?: number;
+  /** 鳴き声・うた（初期値 ON） */
+  sound: boolean;
 }
 
 export interface GameState {

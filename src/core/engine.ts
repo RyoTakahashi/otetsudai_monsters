@@ -1,12 +1,12 @@
 import { ACTIONS, CHARACTERS, DOMAIN_IDS, characterForAction, emptyDomainRecord, findAction, getAction, getCharacter } from './content';
 import { addDays, daysBetween, seasonOf, toDateKey, weekStart } from './date';
-import { AFFECTION, ENCOUNTER_POINTS, EXTENSION_MINUTES, HISTORY_MAX, KAKERA_GIFT, KAKERA_PER_DAY, PAIR_BOND, PARTY_MAX, PLAYLOG_DAYS, PROMISE_FREQUENCIES, affectionLevel, familyTarget, stageForStat } from './rules';
+import { AFFECTION, ENCOUNTER_POINTS, TROUBLE_AFFECTION, EXTENSION_MINUTES, HISTORY_MAX, KAKERA_GIFT, KAKERA_PER_DAY, PAIR_BOND, PARTY_MAX, PLAYLOG_DAYS, PROMISE_FREQUENCIES, affectionLevel, familyTarget, stageForStat } from './rules';
 import type { ActionDef, Child, Companion, Completion, DomainId, FamilyPromise, Frequency, GameEvent, GameState, GiftId, Settings } from './types';
 
 // ===== ゲームエンジン =====
 // すべて純粋関数：(state, 入力, now) => 新しい state。UI は保存と描画だけを担当する。
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 export class GameError extends Error {}
 
@@ -17,7 +17,7 @@ export function makeId(prefix: string): string {
 }
 
 export function createInitialState(): GameState {
-  return { version: STATE_VERSION, children: [], completions: [], settings: { requireApproval: false, reduceMotion: 'auto' }, family: { promises: [], flags: [] } };
+  return { version: STATE_VERSION, children: [], completions: [], settings: { requireApproval: false, reduceMotion: 'auto', sound: true }, family: { promises: [], flags: [] } };
 }
 
 // ---------- 参照 ----------
@@ -75,7 +75,7 @@ export function canCareToday(companion: Companion, today: string): boolean {
 
 // ---------- 更新 ----------
 
-function updateChild(state: GameState, childId: string, fn: (c: Child) => Child): GameState {
+export function updateChild(state: GameState, childId: string, fn: (c: Child) => Child): GameState {
   let found = false;
   const children = state.children.map((c) => {
     if (c.id !== childId) return c;
@@ -97,11 +97,12 @@ function newCompanion(characterId: string, now: Date): Companion {
     pendingIkikawari: [],
     stageTally: {},
     marks: [],
+    favorite: { found: false, tried: [] },
   };
 }
 
 /** なかよしの段階が上がっていたら演出イベントを出す */
-function checkNakayoshi(comp: Companion, events: GameEvent[]): Companion {
+export function checkNakayoshi(comp: Companion, events: GameEvent[]): Companion {
   const level = affectionLevel(comp.affection);
   if (level <= comp.nakayoshiShown) return comp;
   events.push({ type: 'nakayoshi', characterId: comp.characterId, level });
@@ -145,7 +146,7 @@ export function dominantAction(tally: Record<string, number> | undefined): strin
 }
 
 /** 仲間を迎える。パーティに空きがあれば自動で入る */
-function meet(child: Child, characterId: string, now: Date, events: GameEvent[]): Child {
+export function meet(child: Child, characterId: string, now: Date, events: GameEvent[]): Child {
   if (findCompanion(child, characterId)) return child;
   const joinedParty = child.party.length < PARTY_MAX;
   events.push({ type: 'encounter', characterId, joinedParty });
@@ -185,6 +186,9 @@ export function addChild(state: GameState, name: string, age: number, starterDom
     eventSeen: {},
     bonds: {},
     history: [],
+    sumika: [],
+    sumikaBoosted: [],
+    quiz: { rounds: 0 },
   };
   child = meet(child, starterCharacterId(starterDomain, age), now, events);
   child.unseenEvents = events;
@@ -261,6 +265,17 @@ export function approveCompletion(state: GameState, completionId: string, now: D
       else events.push({ type: 'clue', actionId: action.id, progress, needed: ENCOUNTER_POINTS });
     }
 
+    // 4) こまりごと（B1）：きょうのこまりごとの行動なら、その仲間が「ありがとう」
+    const tr = updated.trouble;
+    if (tr && !tr.solved && tr.date === completion.date && tr.actionId === action.id && findCompanion(updated, tr.characterId)) {
+      events.push({ type: 'trouble', characterId: tr.characterId, actionId: action.id });
+      updated = {
+        ...updated,
+        trouble: { ...tr, solved: true },
+        companions: updated.companions.map((c) => (c.characterId === tr.characterId ? checkNakayoshi({ ...c, affection: c.affection + TROUBLE_AFFECTION }, events) : c)),
+      };
+    }
+
     return { ...updated, unseenEvents: [...updated.unseenEvents, ...events] };
   });
 
@@ -268,7 +283,7 @@ export function approveCompletion(state: GameState, completionId: string, now: D
     ...next,
     completions: next.completions.map((c) => (c.id === completionId ? { ...c, status: 'approved' as const, resolvedAt: now.toISOString() } : c)),
   };
-  // 4) かぞくのやくそく：届いたら家族みんなに旗
+  // 5) かぞくのやくそく：届いたら家族みんなに旗
   return checkFamilyFlag(approved, completion.date, now);
 }
 
@@ -298,6 +313,7 @@ export function giveGift(state: GameState, childId: string, characterId: string,
   return updateCompanion(state, childId, characterId, (c) => ({
     ...c,
     affection: c.affection + (favorite ? AFFECTION.giftFavorite : AFFECTION.giftOther),
+    favorite: { ...c.favorite, found: c.favorite.found || favorite, tried: c.favorite.tried.includes(gift) ? c.favorite.tried : [...c.favorite.tried, gift] },
   }));
 }
 
@@ -482,8 +498,23 @@ export function claimDaily(state: GameState, childId: string, now: Date): GameSt
       return { ...comp, stages, stageTally, marks, pendingIkikawari: comp.pendingIkikawari.filter((p) => !ready.includes(p)) };
     });
 
-    return { ...child, companions, kakera, lastDailyDate: today, unseenEvents: [...child.unseenEvents, ...events] };
+    const trouble = pickTrouble(state, child, today);
+    return { ...child, companions, kakera, lastDailyDate: today, trouble, unseenEvents: [...child.unseenEvents, ...events] };
   });
+}
+
+/**
+ * きょうのこまりごと：日付で順番にパーティの仲間が困りごとを持ってくる。
+ * その仲間の領域で、今日まだできる行動を日付で順に選ぶ（ランダムなし）。
+ */
+export function pickTrouble(state: GameState, child: Child, today: string): Child['trouble'] {
+  if (!child.party.length) return undefined;
+  const n = Math.abs(daysBetween('2026-01-05', today));
+  const characterId = child.party[n % child.party.length];
+  const domain = getCharacter(characterId).domain;
+  const options = visibleActions(child).filter((a) => a.domain === domain && actionStatus(state, child.id, a.id, today) === 'available');
+  if (!options.length) return undefined;
+  return { date: today, characterId, actionId: options[n % options.length].id, solved: false };
 }
 
 export function playedSeconds(child: Child, today: string): number {

@@ -2,6 +2,7 @@ import { ENCOUNTER_POINTS, FREQUENCY_LABEL, actionStatus, cancelCompletion, char
 import type { Act } from '../useGame';
 import { CharacterSprite } from './CharacterSprite';
 import { SpeakButton } from './common';
+import { playMotif } from '../sound';
 
 /** 1つの小分類の「やってみる」。choices が複数あれば、どれか1つを選んで記録 */
 export function ActionPanel({ state, child, action, today, act, onRecorded }: { state: GameState; child: Child; action: ActionDef; today: string; act: Act; onRecorded: (actionId: string) => void }) {
@@ -21,6 +22,9 @@ export function ActionPanel({ state, child, action, today, act, onRecorded }: { 
           <span className="badges">
             <span className="badge-freq">{FREQUENCY_LABEL[action.frequency]}</span>
             {action.withParent && <span className="badge-parent">👪 おうちのひとと</span>}
+            <button type="button" className="motif-btn" aria-label="あいずの うた" onClick={() => playMotif(action.domain)}>
+              🎵
+            </button>
           </span>
         </div>
         <div className="action-encounter" title={met ? ch.name : 'まだ であっていない'}>

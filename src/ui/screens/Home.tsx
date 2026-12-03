@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DOMAINS, approveCompletion, familyProgress, findCompanion, getAction, getDomain, visibleActions, weekSummary, actionStatus, type Child, type DomainId, type GameState } from '../../core';
+import { DOMAINS, TROUBLE_DRAMA, approveCompletion, familyProgress, getCharacter, findCompanion, getAction, getDomain, visibleActions, weekSummary, actionStatus, type Child, type DomainId, type GameState } from '../../core';
 import { Scenery } from '../components/Scenery';
 import { Mitemite, hasHighlights } from './Mitemite';
 import type { Act } from '../useGame';
@@ -17,6 +17,8 @@ const DOW = ['げつ', 'か', 'すい', 'もく', 'きん', 'ど', 'にち'];
 
 export function Home({ state, child, today, act, onOpenCompanion, onRecorded, onGoodnight }: { state: GameState; child: Child; today: string; act: Act; onOpenCompanion: (id: string) => void; onRecorded: (actionId: string) => void; onGoodnight: () => void }) {
   const [domain, setDomain] = useState<DomainId | null>(null);
+  /** こまりごとの「たすける」：その行動だけを出す */
+  const [only, setOnly] = useState<string | null>(null);
   const week = weekSummary(state, child.id, today);
   const actions = visibleActions(child);
   const fam = familyProgress(state, today);
@@ -27,6 +29,31 @@ export function Home({ state, child, today, act, onOpenCompanion, onRecorded, on
   return (
     <div className="home">
       <Scenery flags={state.family.flags} progress={fam ? { ratio: Math.min(1, fam.points / fam.target), emoji: getAction(fam.promise.actionId).emoji } : null} />
+
+      {child.trouble && child.trouble.date === today && findCompanion(child, child.trouble.characterId) && (() => {
+        const tr = child.trouble;
+        const a = getAction(tr.actionId);
+        const ch = getCharacter(tr.characterId);
+        const drama = TROUBLE_DRAMA[a.domain];
+        const label = (a.choiceLabels ?? a.choices)[0] ?? a.subcategory;
+        const line = tr.solved ? drama.thanks : `${drama.trouble}。「${label}」で たすけて くれる？`;
+        return (
+          <section className={`trouble-card ${tr.solved ? 'solved' : ''}`}>
+            <CharacterSprite characterId={ch.id} companion={findCompanion(child, ch.id)} size={64} animate />
+            <div className="trouble-main">
+              <h2>
+                {tr.solved ? '😊 ありがとう！' : '💭 きょうの こまりごと'} <SpeakButton text={`${ch.name}。${line}`} />
+              </h2>
+              <p className="small">{line}</p>
+              {!tr.solved && (
+                <button className="btn tiny primary" onClick={() => (setOnly(a.id), setDomain(a.domain))}>
+                  {a.emoji} たすける
+                </button>
+              )}
+            </div>
+          </section>
+        );
+      })()}
 
       <section className="promise-card">
         <div className="party-head">
@@ -132,18 +159,18 @@ export function Home({ state, child, today, act, onOpenCompanion, onRecorded, on
       {mitemite && <Mitemite child={child} today={today} onClose={() => setMitemite(false)} />}
 
       {domain && (
-        <Modal onClose={() => setDomain(null)}>
+        <Modal onClose={() => (setDomain(null), setOnly(null))}>
           <div className="sheet">
             <div className="sheet-head" style={{ color: getDomain(domain).color }}>
               <h2>
                 {getDomain(domain).emoji} {getDomain(domain).kidName}
               </h2>
-              <button className="btn small ghost" onClick={() => setDomain(null)}>
+              <button className="btn small ghost" onClick={() => (setDomain(null), setOnly(null))}>
                 とじる
               </button>
             </div>
             {actions
-              .filter((a) => a.domain === domain)
+              .filter((a) => a.domain === domain && (!only || a.id === only))
               .map((a) => (
                 <ActionPanel
                   key={a.id}
@@ -154,6 +181,7 @@ export function Home({ state, child, today, act, onOpenCompanion, onRecorded, on
                   act={act}
                   onRecorded={(id) => {
                     setDomain(null);
+                    setOnly(null);
                     onRecorded(id);
                   }}
                 />
