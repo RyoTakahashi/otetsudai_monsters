@@ -1,14 +1,15 @@
+import type { ReactNode } from 'react';
 import { SCENERY_LEVELS, getAction, sceneryLevel, type FamilyFlag } from '../../core';
 
 // E1 景色が変わる（軽量版）：家族の旗の数で、ホームの景色が段階的に豊かになる。点滅なし。
 // ★ 仮の絵 ★ 本デザインでは段階ごとの背景画像に差し替える。
 
-export function Scenery({ flags, progress }: { flags: FamilyFlag[]; progress?: { ratio: number; emoji: string } | null }) {
+export function Scenery({ flags, progress, tall = false, children }: { flags: FamilyFlag[]; progress?: { ratio: number; emoji: string } | null; tall?: boolean; children?: ReactNode }) {
   const level = sceneryLevel(flags.length);
   const next = SCENERY_LEVELS[level];
   const recent = flags.slice(-5);
   return (
-    <div className="scenery" aria-label={`けしき ${level}だんめ`}>
+    <div className={`scenery ${tall ? 'tall' : ''}`} aria-label={`けしき ${level}だんめ`}>
       <svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMax slice" role="img">
         <rect width="360" height="120" className="sky" />
         {level >= 4 && (
@@ -54,6 +55,7 @@ export function Scenery({ flags, progress }: { flags: FamilyFlag[]; progress?: {
           </g>
         )}
       </svg>
+      {children && <div className="scenery-stage">{children}</div>}
       <span className="scenery-caption">
         🚩 {flags.length}
         {next !== undefined && <small>　あと {next - flags.length}本で けしきが かわる</small>}

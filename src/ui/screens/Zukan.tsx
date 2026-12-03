@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ACTIONS, DOMAINS, canQuiz, quizTitle, characterForAction, findCompanion, getAction, visibleActions, type Child, type GameState } from '../../core';
+import { ACTIONS, DOMAINS, actionStatus, canQuiz, quizTitle, characterForAction, findCompanion, getAction, visibleActions, type Child, type GameState } from '../../core';
 import type { Act } from '../useGame';
-import { ActionPanel } from '../components/ActionPanel';
+import { RecordFlow } from '../components/RecordFlow';
 import { CharacterSprite } from '../components/CharacterSprite';
 import { ZukanCard } from '../components/ZukanCard';
 import { Modal, SpeakButton } from '../components/common';
@@ -13,6 +13,7 @@ export function Zukan({ state, child, today, act, onRecorded }: { state: GameSta
   const visible = new Set(visibleActions(child).map((a) => a.id));
   const metCount = child.companions.length;
   const [quiz, setQuiz] = useState(false);
+  const [doing, setDoing] = useState<string | null>(null);
   const title = quizTitle(child);
 
   return (
@@ -54,6 +55,7 @@ export function Zukan({ state, child, today, act, onRecorded }: { state: GameSta
         </section>
       ))}
 
+      {doing && <RecordFlow state={state} child={child} today={today} act={act} start={{ actionId: doing }} onClose={() => setDoing(null)} onRecorded={onRecorded} />}
       {open && (
         <Modal onClose={() => setOpen(null)}>
           {(() => {
@@ -72,17 +74,20 @@ export function Zukan({ state, child, today, act, onRecorded }: { state: GameSta
                 )}
                 <ZukanCard action={a} />
                 {visible.has(a.id) ? (
-                  <ActionPanel
-                    state={state}
-                    child={child}
-                    action={a}
-                    today={today}
-                    act={act}
-                    onRecorded={(id) => {
-                      setOpen(null);
-                      onRecorded(id);
-                    }}
-                  />
+                  actionStatus(state, child.id, a.id, today) === 'available' ? (
+                    <button
+                      className="big-cta"
+                      onClick={() => {
+                        setOpen(null);
+                        setDoing(a.id);
+                      }}
+                    >
+                      <span className="cta-hand">✋</span>
+                      <span>やってみる！</span>
+                    </button>
+                  ) : (
+                    <p className="species-name">{actionStatus(state, child.id, a.id, today) === 'done' ? '✅ できた！' : '⏳ かくにん まち'}</p>
+                  )
                 ) : (
                   <p className="small">{a.ageMin}さいに なったら できるよ</p>
                 )}
