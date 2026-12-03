@@ -1,4 +1,4 @@
-import { DOMAINS, getCharacter, getDomain, type BodyShape, type Companion } from '../../core';
+import { DOMAINS, findAction, getCharacter, getDomain, seasonOf, toDateKey, type BodyShape, type Companion, type Season } from '../../core';
 
 // ★ 仮デザイン ★
 // 本体（形＋領域の色）と、いきかわりで増える「しるし」（領域ごとに決まった位置）を重ねて描く。
@@ -12,7 +12,12 @@ interface Props {
   animate?: boolean;
   /** いきかわり演出用：段階を上書き */
   stagesOverride?: Companion['stages'];
+  /** きせつのすがた（省略時は今日の季節。null で付けない） */
+  season?: Season | null;
 }
+
+// きせつのすがた（D3）。仮：頭の右上に季節の小物を重ねる。本デザインでは体の形ごとの小物画像に差し替える
+const SEASON_ITEM: Record<Season, string> = { spring: '🌸', summer: '🌻', autumn: '🍁', winter: '❄️' };
 
 // しるしを載せる位置（領域の並び順に対応。コンセプト：デザイン原則3）
 const SLOTS: [number, number][] = [
@@ -25,7 +30,7 @@ const SLOTS: [number, number][] = [
   [-1.0, 0.18],
 ];
 
-export function CharacterSprite({ characterId, companion, size = 120, silhouette = false, animate = false, stagesOverride }: Props) {
+export function CharacterSprite({ characterId, companion, size = 120, silhouette = false, animate = false, stagesOverride, season }: Props) {
   const ch = getCharacter(characterId);
   const dom = getDomain(ch.domain);
   const body = mix(dom.color, '#ffffff', 0.62);
@@ -34,6 +39,8 @@ export function CharacterSprite({ characterId, companion, size = 120, silhouette
   const r = 52;
   const cx = 100;
   const cy = 112;
+  const seasonNow = season === undefined ? seasonOf(toDateKey(new Date())) : season;
+  const pending = !silhouette && !stagesOverride && (companion?.pendingIkikawari.length ?? 0) > 0;
 
   return (
     <svg
@@ -55,15 +62,28 @@ export function CharacterSprite({ characterId, companion, size = 120, silhouette
           if (!st) return null;
           const [sx, sy] = SLOTS[i];
           const rr = 7 + st * 3;
+          // その段階で一番多く記録した行動の形で生える（なければ領域のしるし）
+          const mark = companion?.marks.find((m) => m.domain === d.id && m.stage === st);
+          const emoji = (mark?.actionId && findAction(mark.actionId)?.emoji) || d.emoji;
           return (
             <g key={d.id} transform={`translate(${cx + sx * r} ${cy + sy * r})`}>
               <circle r={rr} fill="#fff" stroke={d.color} strokeWidth={2 + st} />
               <text textAnchor="middle" dominantBaseline="central" fontSize={rr * 1.15}>
-                {d.emoji}
+                {emoji}
               </text>
             </g>
           );
         })}
+      {!silhouette && seasonNow && (
+        <text x={cx + r * 0.62} y={cy - r * 0.92} textAnchor="middle" dominantBaseline="central" fontSize="26" className="season-item">
+          {SEASON_ITEM[seasonNow]}
+        </text>
+      )}
+      {pending && (
+        <text x={cx - r * 0.95} y={cy - r * 1.05} textAnchor="middle" dominantBaseline="central" fontSize="24" aria-label="もうすぐ いきかわり">
+          ✨
+        </text>
+      )}
     </svg>
   );
 }

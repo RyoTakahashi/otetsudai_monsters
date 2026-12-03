@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { DOMAINS, PARTY_MAX, canCareToday, careFor, findCompanion, getAction, getCharacter, getDomain, setParty, type Child } from '../../core';
+import { DOMAINS, KAKERA_PER_DAY, PARTY_MAX, bondKey, bondsOf, canCareToday, findAction, giveKakera, kakeraFedToday, careFor, findCompanion, getAction, getCharacter, getDomain, setParty, type Child } from '../../core';
 import type { Act } from '../useGame';
 import { CharacterSprite } from '../components/CharacterSprite';
 import { Radar } from '../components/Radar';
+import { BondRing } from '../components/BondRing';
 import { Hearts, Modal, SpeakButton } from '../components/common';
 
 export function Nakama({ child, today, act, openId, onOpen, tutorial, onTutorialDone }: { child: Child; today: string; act: Act; openId: string | null; onOpen: (id: string | null) => void; tutorial: boolean; onTutorialDone: () => void }) {
@@ -77,6 +78,16 @@ export function Nakama({ child, today, act, openId, onOpen, tutorial, onTutorial
         </div>
       </section>
 
+      {child.companions.length >= 2 && (
+        <section className="ring-card">
+          <h3>
+            つながりの わ <SpeakButton text="いっしょに でかけた なかまどうしが、せんで つながるよ" />
+          </h3>
+          <p className="small">いっしょに でかけて やってみると、せんで つながるよ</p>
+          <BondRing child={child} />
+        </section>
+      )}
+
       {tutorial && (
         <Modal>
           <div className="celebrate">
@@ -116,17 +127,39 @@ export function CompanionModal({ child, characterId, today, act, onClose, onAddT
           {ch.name} <SpeakButton text={`${ch.name}。${ch.description}`} />
         </p>
         <p className="small">
-          {dom.emoji} {getAction(ch.actionId).subcategory} の なかま ・ <Hearts affection={comp.affection} />
+          {dom.emoji} {getAction(ch.actionId).subcategory} の なかま ・ <Hearts affection={comp.affection} withName />
         </p>
+        {comp.pendingIkikawari.length > 0 && <p className="soon-note">✨ あしたの あさ、いきかわるよ</p>}
         <p>{ch.description}</p>
         <Radar values={comp.stats} color={dom.color} size={220} />
         <div className="stage-chips">
           {DOMAINS.filter((d) => comp.stages[d.id] > 0).map((d) => (
             <span key={d.id} className="stage-chip" style={{ borderColor: d.color }}>
-              {d.emoji} いきかわり {comp.stages[d.id]}
+              {(() => {
+                const m = comp.marks.find((x) => x.domain === d.id && x.stage === comp.stages[d.id]);
+                return (m?.actionId && findAction(m.actionId)?.emoji) || d.emoji;
+              })()}{' '}
+              {d.kidName} {comp.stages[d.id]}
             </span>
           ))}
         </div>
+        <KakeraGive child={child} characterId={characterId} today={today} act={act} />
+        {(() => {
+          const partners = bondsOf(child).pairs.filter((p) => p.a === characterId || p.b === characterId);
+          if (!partners.length) return null;
+          return (
+            <div className="partners">
+              {partners.map((p) => {
+                const other = p.a === characterId ? p.b : p.a;
+                return (
+                  <span key={bondKey(p.a, p.b)} className={`partner ${p.special ? 'special' : ''}`}>
+                    {p.special ? '💞' : '🔗'} {getCharacter(other).name} ×{p.count}
+                  </span>
+                );
+              })}
+            </div>
+          );
+        })()}
         <div className="row">
           <button className="btn" disabled={!canCareToday(comp, today)} onClick={() => act((s, now) => careFor(s, child.id, characterId, now))}>
             {canCareToday(comp, today) ? '🍓 おせわ する' : '😊 きょうは まんぞく'}
@@ -159,5 +192,33 @@ export function CompanionModal({ child, characterId, today, act, onClose, onAddT
         </button>
       </div>
     </Modal>
+  );
+}
+
+/** D2 かけらのめぐり：たまったかけらを仲間に渡す（1日 KAKERA_PER_DAY 個まで） */
+function KakeraGive({ child, characterId, today, act }: { child: Child; characterId: string; today: string; act: Act }) {
+  const comp = findCompanion(child, characterId);
+  const have = DOMAINS.filter((d) => child.kakera[d.id] > 0);
+  if (!comp) return null;
+  const fed = kakeraFedToday(comp, today);
+  const full = fed >= KAKERA_PER_DAY;
+  return (
+    <div className="kakera-give">
+      <p className="small">
+        かけらを あげる（きょう {fed} / {KAKERA_PER_DAY}）{full && ' ・ おなか いっぱい 😊'}
+      </p>
+      {have.length === 0 ? (
+        <p className="small">かけらは「きょうの ひとつ」や いきかわりで あつまるよ</p>
+      ) : (
+        <div className="kakera-row">
+          {have.map((d) => (
+            <button key={d.id} className="kakera-btn" style={{ borderColor: d.color }} disabled={full} onClick={() => act((s, now) => giveKakera(s, child.id, characterId, d.id, now))}>
+              <span>{d.emoji}</span>
+              <small>×{child.kakera[d.id]}</small>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

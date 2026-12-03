@@ -18,6 +18,13 @@ import {
   updateChildProfile,
   updateSettings,
   weekSummary,
+  canBePromise,
+  familyProgress,
+  familyTarget,
+  setFamilyPromise,
+  EXTENSION_MINUTES,
+  playedSeconds,
+  toDateKey,
   type DomainId,
   type GameState,
 } from '../../core';
@@ -28,7 +35,7 @@ import { PinPad } from '../components/PinPad';
 import { Radar } from '../components/Radar';
 import { SdgChips } from '../components/SdgChips';
 
-type Tab = 'approve' | 'report' | 'actions' | 'family' | 'settings';
+type Tab = 'approve' | 'report' | 'promise' | 'actions' | 'family' | 'settings';
 
 export function Parent({ state, today, act, onReset, onLock }: { state: GameState; today: string; act: Act; onReset: () => void; onLock: () => void }) {
   const pending = pendingCompletions(state);
@@ -36,6 +43,7 @@ export function Parent({ state, today, act, onReset, onLock }: { state: GameStat
   const tabs: [Tab, string][] = [
     ['report', 'きろく'],
     ['approve', `かくにん${pending.length ? `(${pending.length})` : ''}`],
+    ['promise', 'やくそく'],
     ['actions', 'アクション'],
     ['family', 'こども'],
     ['settings', 'せってい'],
@@ -57,6 +65,7 @@ export function Parent({ state, today, act, onReset, onLock }: { state: GameStat
       </div>
       {tab === 'approve' && <Approvals state={state} act={act} />}
       {tab === 'report' && <Report state={state} today={today} />}
+      {tab === 'promise' && <PromisePanel state={state} today={today} act={act} />}
       {tab === 'actions' && <ActionSettings state={state} act={act} />}
       {tab === 'family' && <Family state={state} act={act} />}
       {tab === 'settings' && <SettingsPanel state={state} act={act} onReset={onReset} />}
@@ -301,6 +310,41 @@ function SettingsPanel({ state, act, onReset }: { state: GameState; act: Act; on
         </span>
       </label>
       <div className="form-card">
+        <h3>演出の強さ</h3>
+        <div className="seg" role="radiogroup" aria-label="演出の強さ">
+          {(
+            [
+              ['auto', '端末に合わせる'],
+              ['on', 'おだやか'],
+              ['off', 'ふつう'],
+            ] as const
+          ).map(([v, label]) => (
+            <button key={v} role="radio" aria-checked={state.settings.reduceMotion === v} className={state.settings.reduceMotion === v ? 'active' : ''} onClick={() => act((s) => updateSettings(s, { reduceMotion: v }))}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="small">「おだやか」は揺れ・拡大・きらめきの動きを止めます。点滅する演出は使っていません。演出はどれも「とばす」で飛ばせ、同じ演出の3回目からは短くなります。</p>
+      </div>
+      <div className="form-card">
+        <h3>1日に あそべる じかん（こどもごと）</h3>
+        <select id="daily-limit" className="input" value={state.settings.dailyLimitMinutes ?? 0} onChange={(e) => act((s) => updateSettings(s, { dailyLimitMinutes: Number(e.target.value) || undefined }))}>
+          {[0, 10, 15, 20, 30, 45, 60].map((m) => (
+            <option key={m} value={m}>
+              {m ? `${m}分` : '上限なし'}
+            </option>
+          ))}
+        </select>
+        <p className="small">上限になると、なかまが眠る「おやすみ」の演出で終わります。その日のうちに続けるときは、暗証番号で{EXTENSION_MINUTES}分ずつ延長できます。</p>
+        <ul className="plain small">
+          {state.children.map((c) => (
+            <li key={c.id}>
+              {c.name}：きょう {Math.floor(playedSeconds(c, toDateKey(new Date())) / 60)}分
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="form-card">
         <h3>暗証番号の変更</h3>
         <div className="row">
           <input id="new-pin" className="input" inputMode="numeric" maxLength={4} placeholder="あたらしい4けた" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
@@ -332,6 +376,81 @@ export function PinGate({ state, act, onUnlock, onCancel }: { state: GameState; 
     <div className="pin-gate">
       <h2>🔒 おうちのひと メニュー</h2>
       <PinPad state={state} act={act} onSuccess={onUnlock} onCancel={onCancel} />
+    </div>
+  );
+}
+
+/** F3 かぞくのやくそく：週に1つ、家族みんなで取り組む行動を保護者が決める */
+function PromisePanel({ state, today, act }: { state: GameState; today: string; act: Act }) {
+  const fam = familyProgress(state, today);
+  const candidates = ACTIONS.filter((a) => canBePromise(a.id));
+  const minAge = Math.min(...state.children.map((c) => c.age));
+  return (
+    <div className="panel">
+      <div className="form-card">
+        <h3>今週のやくそく</h3>
+        {fam ? (
+          <>
+            <p>
+              {getAction(fam.promise.actionId).emoji} <strong>{getAction(fam.promise.actionId).subcategory}</strong>（{getAction(fam.promise.actionId).habit}）
+            </p>
+            <p className="small">
+              家族の合計 {fam.points} / {fam.target}
+              {fam.flagged ? ' ・ 🚩 旗が立ちました' : ''}
+            </p>
+            <ul className="plain small">
+              {state.children.map((c) => (
+                <li key={c.id}>
+                  {c.name}：{fam.byChild[c.id] ?? 0}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="small">まだ決まっていません。週のはじめに、お子さんと話して1つ選んでください。</p>
+        )}
+        <p className="small">
+          目標は行動の重みの合計で {familyTarget(state.children.length)}（ひとりなら6、こどもが1人増えるごとに+3）。家族の誰の記録でも数えます。週に何度もできる「まいにち」「できたとき」の行動から選べます。旗が立った週は変更できません。
+        </p>
+      </div>
+      <div className="form-card">
+        <h3>{fam && !fam.flagged ? 'やくそくを変える' : 'やくそくを決める'}</h3>
+        {!fam?.flagged && (
+          <div className="promise-list">
+            {DOMAINS.map((d) => {
+              const list = candidates.filter((a) => a.domain === d.id);
+              if (!list.length) return null;
+              return (
+                <div key={d.id}>
+                  <p className="small" style={{ color: d.color }}>
+                    {d.emoji} {d.name}
+                  </p>
+                  <div className="row wrap">
+                    {list.map((a) => (
+                      <button key={a.id} className={`btn tiny ${fam?.promise.actionId === a.id ? 'primary' : ''}`} onClick={() => act((s, now) => setFamilyPromise(s, a.id, now))}>
+                        {a.emoji} {a.subcategory}
+                        {a.ageMin > minAge ? `（${a.ageMin}歳〜）` : ''}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {state.family.flags.length > 0 && (
+        <div className="form-card">
+          <h3>これまでの旗（{state.family.flags.length}本）</h3>
+          <ul className="plain small">
+            {[...state.family.flags].reverse().map((f) => (
+              <li key={f.weekKey}>
+                {f.weekKey.slice(5).replace('-', '/')}の週：{getAction(f.actionId).emoji} {getAction(f.actionId).subcategory}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

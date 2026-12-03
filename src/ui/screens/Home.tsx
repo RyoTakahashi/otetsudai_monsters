@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { DOMAINS, approveCompletion, findCompanion, getAction, getDomain, visibleActions, weekSummary, actionStatus, type Child, type DomainId, type GameState } from '../../core';
+import { DOMAINS, approveCompletion, familyProgress, findCompanion, getAction, getDomain, visibleActions, weekSummary, actionStatus, type Child, type DomainId, type GameState } from '../../core';
+import { Scenery } from '../components/Scenery';
+import { Mitemite, hasHighlights } from './Mitemite';
 import type { Act } from '../useGame';
 import { ActionPanel } from '../components/ActionPanel';
 import { CharacterSprite } from '../components/CharacterSprite';
@@ -13,13 +15,46 @@ export interface ParentAuth {
 
 const DOW = ['げつ', 'か', 'すい', 'もく', 'きん', 'ど', 'にち'];
 
-export function Home({ state, child, today, act, onOpenCompanion, onRecorded }: { state: GameState; child: Child; today: string; act: Act; onOpenCompanion: (id: string) => void; onRecorded: (actionId: string) => void }) {
+export function Home({ state, child, today, act, onOpenCompanion, onRecorded, onGoodnight }: { state: GameState; child: Child; today: string; act: Act; onOpenCompanion: (id: string) => void; onRecorded: (actionId: string) => void; onGoodnight: () => void }) {
   const [domain, setDomain] = useState<DomainId | null>(null);
   const week = weekSummary(state, child.id, today);
   const actions = visibleActions(child);
+  const fam = familyProgress(state, today);
+  const [mitemite, setMitemite] = useState(false);
+  const promiseAction = fam ? getAction(fam.promise.actionId) : null;
+  const promiseVisible = !!promiseAction && actions.some((a) => a.id === promiseAction.id);
 
   return (
     <div className="home">
+      <Scenery flags={state.family.flags} progress={fam ? { ratio: Math.min(1, fam.points / fam.target), emoji: getAction(fam.promise.actionId).emoji } : null} />
+
+      <section className="promise-card">
+        <div className="party-head">
+          <h2>
+            🚩 かぞくの やくそく{' '}
+            <SpeakButton text={promiseAction ? `こんしゅうの やくそくは ${promiseAction.subcategory}。かぞく みんなで やると はたが たつよ` : 'おうちのひとと こんしゅうの やくそくを きめよう'} />
+          </h2>
+          {fam?.flagged && <span className="flag-done">はたが たった！</span>}
+        </div>
+        {fam && promiseAction ? (
+          <button className="promise-body" disabled={!promiseVisible} onClick={() => setDomain(promiseAction.domain)}>
+            <span className="promise-emoji">{promiseAction.emoji}</span>
+            <span className="promise-main">
+              <strong>{promiseAction.subcategory}</strong>
+              <span className="promise-meter" aria-label={`${fam.points} / ${fam.target}`}>
+                <span style={{ width: `${Math.min(100, (fam.points / fam.target) * 100)}%` }} />
+              </span>
+              <span className="small">
+                かぞく みんなで {Math.min(fam.points, fam.target)} / {fam.target}
+                {(fam.byChild[child.id] ?? 0) > 0 && `（${child.name}は ${fam.byChild[child.id]}）`}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <p className="small">おうちのひとと こんしゅうの やくそくを ひとつ きめよう（「おうちのひと」→ やくそく）</p>
+        )}
+      </section>
+
       <section className="party-card">
         <div className="party-head">
           <h2>いっしょの なかま</h2>
@@ -83,6 +118,18 @@ export function Home({ state, child, today, act, onOpenCompanion, onRecorded }: 
           })}
         </div>
       </section>
+
+      <div className="home-actions">
+        {hasHighlights(child, today) && (
+          <button className="btn mitemite-btn" onClick={() => setMitemite(true)}>
+            📺 みてみて
+          </button>
+        )}
+        <button className="btn ghost goodnight-btn" onClick={onGoodnight}>
+          🌙 おやすみ する
+        </button>
+      </div>
+      {mitemite && <Mitemite child={child} today={today} onClose={() => setMitemite(false)} />}
 
       {domain && (
         <Modal onClose={() => setDomain(null)}>

@@ -89,13 +89,39 @@ export interface Companion {
   metAt: string;
   /** なかよし度 */
   affection: number;
+  /** なかよしの段階をどこまで演出で見せたか */
+  nakayoshiShown: number;
   /** 7領域ステータス（パーティにいる間の行動で伸びる） */
   stats: Record<DomainId, number>;
   /** 各領域のいきかわり段階 0〜3 */
   stages: Record<DomainId, number>;
   /** 最後にお世話した日 */
   lastCaredDate?: string;
+  /** しきい値を越えて、つぎの「きょうのひとつ」で解放されるいきかわり（予告中） */
+  pendingIkikawari: PendingIkikawari[];
+  /** いまの段階のあいだに、領域ごとにどの行動を何回記録したか（生える形を決める） */
+  stageTally: Partial<Record<DomainId, Record<string, number>>>;
+  /** 生えたしるし。actionId はその段階で一番多く記録した行動（形の分岐） */
+  marks: Mark[];
+  /** かけらをもらった日と数（ちょうどいい：1日に上限まで） */
+  kakeraFed?: { date: string; count: number };
 }
+
+export interface PendingIkikawari {
+  domain: DomainId;
+  stage: number;
+  /** 予告した日。この日より後の「きょうのひとつ」で解放する */
+  since: string;
+}
+
+export interface Mark {
+  domain: DomainId;
+  stage: number;
+  actionId?: string;
+  at: string;
+}
+
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 export type CompletionStatus = 'pending' | 'approved' | 'rejected';
 
@@ -117,7 +143,12 @@ export type GameEvent =
   | { type: 'record'; actionId: string; points: number; partyIds: string[] }
   | { type: 'clue'; actionId: string; progress: number; needed: number }
   | { type: 'encounter'; characterId: string; joinedParty: boolean }
-  | { type: 'ikikawari'; characterId: string; domain: DomainId; stage: number }
+  | { type: 'ikikawari'; characterId: string; domain: DomainId; stage: number; actionId?: string }
+  | { type: 'ikikawariSoon'; characterId: string; domain: DomainId; stage: number }
+  | { type: 'nakayoshi'; characterId: string; level: number }
+  | { type: 'daily'; characterId: string; domain: DomainId; season: Season }
+  | { type: 'flag'; actionId: string; weekKey: string }
+  | { type: 'pair'; characterIds: [string, string] }
   | { type: 'rejected'; actionId: string };
 
 export interface Child {
@@ -139,12 +170,56 @@ export interface Child {
   /** 表示済みのチュートリアル */
   tutorialsSeen: string[];
   unseenEvents: GameEvent[];
+  /** 「きょうのひとつ」を受け取った日 */
+  lastDailyDate?: string;
+  /** 遊んだ秒数（日付ごと、直近14日） */
+  playLog: Record<string, number>;
+  /** おやすみした日（その日はもう遊ばない） */
+  sleptDate?: string;
+  /** 保護者が延長した分（その日だけ有効） */
+  extension?: { date: string; minutes: number };
+  /** 演出ごとの再生回数（3回目からは短縮版） */
+  eventSeen: Record<string, number>;
+  /** つながり：'c_A01|c_A07' → 2体が一緒にパーティにいて記録した回数（E3） */
+  bonds: Record<string, number>;
+  /** 見終えた出来事（F1 みてみて用、新しい順に最大 HISTORY_MAX 件） */
+  history: HistoryEntry[];
+}
+
+export interface HistoryEntry {
+  at: string;
+  date: string;
+  event: GameEvent;
+}
+
+/** かぞくのやくそく（F3）：週に1つ、家族みんなで取り組む行動 */
+export interface FamilyPromise {
+  weekKey: string;
+  actionId: string;
+  /** 旗が立つポイント（行動の重みの合計） */
+  target: number;
+  setAt: string;
+}
+
+export interface FamilyFlag {
+  weekKey: string;
+  actionId: string;
+  at: string;
+}
+
+export interface FamilyState {
+  promises: FamilyPromise[];
+  flags: FamilyFlag[];
 }
 
 export interface Settings {
   /** 保護者の承認を必須にするか（初期値：自己申告＝false） */
   requireApproval: boolean;
   parentPin?: string;
+  /** 演出を弱める。auto は端末の「視差効果を減らす」に従う */
+  reduceMotion: 'auto' | 'on' | 'off';
+  /** 1日に遊べる分数（こどもごと）。なしなら上限なし */
+  dailyLimitMinutes?: number;
 }
 
 export interface GameState {
@@ -152,4 +227,5 @@ export interface GameState {
   children: Child[];
   completions: Completion[];
   settings: Settings;
+  family: FamilyState;
 }

@@ -6,8 +6,23 @@ import {
   actionStatus,
   addChild,
   approveCompletion,
+  addPlayTime,
+  bondsOf,
+  familyProgress,
+  giveKakera,
+  setFamilyPromise,
+  weekHighlights,
+  PAIR_BOND,
+  KAKERA_PER_DAY,
   careFor,
   characterForAction,
+  claimDaily,
+  consumeEvents,
+  goodnight,
+  isAsleep,
+  isOverLimit,
+  seasonOf,
+  wakeUp,
   createInitialState,
   deserialize,
   footprint,
@@ -164,19 +179,159 @@ describe('encounter & party', () => {
 });
 
 describe('ikikawari', () => {
-  it('fires at each threshold for party members and drops kakera', () => {
+  it('is announced when a threshold is crossed and released at the next day\'s daily return', () => {
     let { s, id } = setup();
+    const starter = child(s).party[0];
+    const comp = () => child(s).companions.find((c) => c.characterId === starter)!;
     let d = 0;
-    while (child(s).companions[0].stats.water_energy < IKIKAWARI_THRESHOLDS[2]) {
+    while (comp().stats.water_energy < IKIKAWARI_THRESHOLDS[0]) {
       s = recordAction(s, id, 'A06', 0, day(d));
       s = recordAction(s, id, 'A07', 0, day(d));
       d++;
     }
-    const events = child(s).unseenEvents.filter((e) => e.type === 'ikikawari');
-    const starterStages = events.flatMap((e) => (e.type === 'ikikawari' && e.characterId === child(s).party[0] ? [e.stage] : []));
-    expect(starterStages).toEqual([1, 2, 3]);
-    expect(child(s).companions[0].stages.water_energy).toBe(3);
-    expect(child(s).kakera.water_energy).toBe(events.length);
+    const soonDay = d - 1;
+    expect(child(s).unseenEvents.some((e) => e.type === 'ikikawariSoon' && e.stage === 1)).toBe(true);
+    expect(comp().stages.water_energy).toBe(0);
+    expect(comp().pendingIkikawari).toHaveLength(1);
+
+    // 同じ日には解放されない
+    s = consumeEvents(s, id);
+    s = claimDaily(s, id, day(soonDay));
+    expect(comp().stages.water_energy).toBe(0);
+    s = consumeEvents(s, id);
+
+    // 翌日の きょうのひとつ で解放。かけらが落ちる
+    const before = child(s).kakera.water_energy;
+    s = claimDaily(s, id, day(soonDay + 1));
+    expect(comp().stages.water_energy).toBe(1);
+    expect(comp().pendingIkikawari).toHaveLength(0);
+    expect(child(s).unseenEvents.map((e) => e.type)).toEqual(['daily', 'ikikawari']);
+    expect(child(s).kakera.water_energy).toBe(before + 2); // きょうのひとつ＋ぬけたかけら
+  });
+
+  it('the new mark follows the action recorded most during the stage', () => {
+    let { s, id } = setup();
+    const starter = child(s).party[0];
+    // A06 を多めに、A07 は1回だけ
+    let d = 0;
+    s = recordAction(s, id, 'A07', 0, day(d));
+    while (child(s).companions[0].stats.water_energy < IKIKAWARI_THRESHOLDS[0]) s = recordAction(s, id, 'A06', 0, day(d++));
+    s = claimDaily(s, id, day(d + 1));
+    const mark = child(s).companions.find((c) => c.characterId === starter)!.marks.at(-1)!;
+    expect(mark).toMatchObject({ domain: 'water_energy', stage: 1, actionId: 'A06' });
+    expect(child(s).companions[0].stageTally.water_energy).toEqual({});
+  });
+});
+
+describe('daily return & goodnight', () => {
+  it('daily return once per day, not on the day of registration', () => {
+    let { s, id } = setup();
+    s = consumeEvents(s, id);
+    s = claimDaily(s, id, day(0));
+    expect(child(s).unseenEvents).toHaveLength(0);
+    s = claimDaily(s, id, day(1));
+    expect(child(s).unseenEvents[0]).toMatchObject({ type: 'daily', characterId: child(s).party[0], season: 'winter' });
+    const k = child(s).kakera;
+    s = claimDaily(s, id, day(1));
+    expect(child(s).kakera).toEqual(k);
+  });
+
+  it('play time limit, goodnight and parent extension', () => {
+    let { s, id } = setup();
+    expect(isOverLimit(s, child(s), '2026-01-05')).toBe(false);
+    s = updateSettings(s, { dailyLimitMinutes: 10 });
+    s = addPlayTime(s, id, 9 * 60, day(0));
+    expect(isOverLimit(s, child(s), '2026-01-05')).toBe(false);
+    s = addPlayTime(s, id, 60, day(0));
+    expect(isOverLimit(s, child(s), '2026-01-05')).toBe(true);
+    s = goodnight(s, id, day(0));
+    expect(isAsleep(child(s), '2026-01-05')).toBe(true);
+    expect(() => wakeUp(s, id, day(0), false)).toThrow();
+    s = wakeUp(s, id, day(0), true);
+    expect(isAsleep(child(s), '2026-01-05')).toBe(false);
+    expect(isOverLimit(s, child(s), '2026-01-05')).toBe(false);
+    // つぎの日は眠っていない・時間もリセット
+    expect(isAsleep(child(s), '2026-01-06')).toBe(false);
+    expect(isOverLimit(s, child(s), '2026-01-06')).toBe(false);
+  });
+
+  it('nakayoshi stage-up is announced once per level', () => {
+    let { s, id } = setup();
+    const starter = child(s).party[0];
+    s = consumeEvents(s, id);
+    for (let d = 0; d < 3; d++) s = careFor(s, id, starter, day(d));
+    const ups = child(s).unseenEvents.filter((e) => e.type === 'nakayoshi');
+    expect(ups).toEqual([{ type: 'nakayoshi', characterId: starter, level: 1 }]);
+  });
+
+  it('seasons', () => {
+    expect(seasonOf('2026-03-01')).toBe('spring');
+    expect(seasonOf('2026-08-31')).toBe('summer');
+    expect(seasonOf('2026-11-30')).toBe('autumn');
+    expect(seasonOf('2026-12-01')).toBe('winter');
+  });
+});
+
+describe('family promise (F3)', () => {
+  it('only repeatable actions; flag when the family reaches the target; every child sees it', () => {
+    let { s, id } = setup();
+    s = addChild(s, 'そら', 4, 'eat', day(0));
+    const id2 = s.children[1].id;
+    expect(() => setFamilyPromise(s, 'A02', day(0))).toThrow(); // 週1は選べない
+    s = setFamilyPromise(s, 'A06', day(0));
+    const p = familyProgress(s, '2026-01-05')!;
+    expect(p.target).toBe(9); // 6 + 3×(2人-1)
+    for (let d = 0; d < 4; d++) s = recordAction(s, id, 'A06', 0, day(d));
+    for (let d = 0; d < 4; d++) s = recordAction(s, id2, 'A06', 0, day(d));
+    expect(familyProgress(s, '2026-01-08')!.points).toBe(8);
+    expect(familyProgress(s, '2026-01-08')!.flagged).toBe(false);
+    s = recordAction(s, id2, 'A06', 0, day(4));
+    expect(familyProgress(s, '2026-01-09')!.flagged).toBe(true);
+    for (const c of s.children) expect(c.unseenEvents.filter((e) => e.type === 'flag')).toHaveLength(1);
+    // 同じ週はもう旗が増えない・やくそくも変えられない
+    s = recordAction(s, id, 'A06', 0, day(4));
+    expect(s.family.flags).toHaveLength(1);
+    expect(() => setFamilyPromise(s, 'A07', day(4))).toThrow();
+    // 翌週は新しいやくそく
+    expect(familyProgress(s, '2026-01-12')).toBeNull();
+  });
+});
+
+describe('bonds (E3) and kakera (D2)', () => {
+  it('counts pairs recorded together and announces a special pair once', () => {
+    let { s, id } = setup();
+    s = recordAction(s, id, 'A17', 0, day(0)); // 2体目
+    for (let d = 1; d <= PAIR_BOND; d++) s = recordAction(s, id, 'A06', 0, day(d));
+    const b = bondsOf(child(s));
+    expect(b.lines).toBe(1);
+    expect(b.pairs[0].count).toBe(PAIR_BOND);
+    expect(b.specialPairs).toHaveLength(1);
+    expect(child(s).unseenEvents.filter((e) => e.type === 'pair')).toHaveLength(1);
+    expect(b.diversity).toBe(2);
+  });
+
+  it('giving kakera grows the domain, up to a daily limit', () => {
+    let { s, id } = setup();
+    const starter = child(s).party[0];
+    s = { ...s, children: [{ ...child(s), kakera: { ...child(s).kakera, nature: 5 } }] };
+    for (let k = 0; k < KAKERA_PER_DAY; k++) s = giveKakera(s, id, starter, 'nature', day(0));
+    const comp = child(s).companions[0];
+    expect(comp.stats.nature).toBe(KAKERA_PER_DAY);
+    expect(comp.affection).toBe(KAKERA_PER_DAY);
+    expect(child(s).kakera.nature).toBe(5 - KAKERA_PER_DAY);
+    expect(() => giveKakera(s, id, starter, 'nature', day(0))).toThrow();
+    expect(() => giveKakera(s, id, starter, 'nature', day(1))).not.toThrow();
+    expect(() => giveKakera(s, id, starter, 'eat', day(1))).toThrow(); // かけらがない
+  });
+
+  it('highlights keep this week\'s big moments in order', () => {
+    let { s, id } = setup();
+    s = consumeEvents(s, id, day(0)); // 最初の出会い
+    s = recordAction(s, id, 'A17', 0, day(1));
+    s = consumeEvents(s, id, day(1));
+    const h = weekHighlights(child(s), '2026-01-07');
+    expect(h.map((x) => x.event.type)).toEqual(['encounter', 'encounter']);
+    expect(weekHighlights(child(s), '2026-01-12')).toHaveLength(0);
   });
 });
 
@@ -197,5 +352,31 @@ describe('summaries', () => {
     const { s } = setup();
     expect(deserialize(serialize(s))).toEqual(s);
     expect(deserialize(JSON.stringify({ version: 1, children: [{}], completions: [], settings: {} })).children).toEqual([]);
+  });
+
+  it('v2 data is migrated: existing stages become marks', () => {
+    const { s } = setup();
+    const c0 = child(s);
+    const v2 = {
+      version: 2,
+      completions: [],
+      settings: { requireApproval: true },
+      children: [
+        {
+          ...c0,
+          playLog: undefined,
+          eventSeen: undefined,
+          companions: [{ characterId: c0.party[0], metAt: c0.createdAt, affection: 16, stats: { ...c0.companions[0].stats, water_energy: 21 }, stages: { ...c0.companions[0].stages, water_energy: 2 } }],
+        },
+      ],
+    };
+    const m = deserialize(JSON.stringify(v2));
+    expect(m.version).toBe(4);
+    expect(m.family).toEqual({ promises: [], flags: [] });
+    expect(m.children[0].bonds).toEqual({});
+    expect(m.settings).toMatchObject({ requireApproval: true, reduceMotion: 'auto' });
+    expect(m.children[0].playLog).toEqual({});
+    expect(m.children[0].companions[0].marks.map((x) => x.stage)).toEqual([1, 2]);
+    expect(m.children[0].companions[0].nakayoshiShown).toBe(2);
   });
 });

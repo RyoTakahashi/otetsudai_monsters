@@ -31,3 +31,12 @@ export function weekStart(key: string): string {
   const dow = (parseDateKey(key).getDay() + 6) % 7; // 月=0 … 日=6
   return addDays(key, -dow);
 }
+
+/** 日付から季節（3〜5月春、6〜8月夏、9〜11月秋、12〜2月冬） */
+export function seasonOf(key: string): 'spring' | 'summer' | 'autumn' | 'winter' {
+  const m = Number(key.slice(5, 7));
+  if (m >= 3 && m <= 5) return 'spring';
+  if (m >= 6 && m <= 8) return 'summer';
+  if (m >= 9 && m <= 11) return 'autumn';
+  return 'winter';
+}
