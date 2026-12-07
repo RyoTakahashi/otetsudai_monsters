@@ -137,7 +137,7 @@ namespace Otetsudai.Core
         }
 
         /// <summary>おねがいのセリフ（仮）。行動名に「〜してくれる？」をつける</summary>
-        public static string RequestLine(ActionDef a) => a.choices.Length > 1 ? "いっしょに やってくれる？" : a.choices[0] + "、やってくれる？";
+        public static string RequestLine(ActionDef a) => a.choices.Length > 1 ? a.subcategory + "、どれか ひとつ やってくれる？" : a.choices[0] + "、やってくれる？";
     }
 
     /// <summary>仲間の1日の予定：どの時間にどの場所にいるか（日付で決まる）</summary>

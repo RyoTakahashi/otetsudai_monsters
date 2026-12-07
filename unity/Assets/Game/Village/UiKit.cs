@@ -133,6 +133,14 @@ namespace Otetsudai.Village
             return b;
         }
 
+        /// <summary>親（行や枠）いっぱいに広がるボタン</summary>
+        public static Button FillButton(Transform parent, string label, Color color, UnityAction onClick, int fontSize = 52, Color? textColor = null)
+        {
+            var b = Button(parent, label, color, onClick, fontSize, textColor);
+            Stretch((RectTransform)b.transform);
+            return b;
+        }
+
         public static readonly Color Ink = new Color(0.27f, 0.22f, 0.2f);
         public static readonly Color Paper = new Color(1f, 0.98f, 0.93f);
         public static readonly Color Accent = new Color(0.98f, 0.55f, 0.3f);

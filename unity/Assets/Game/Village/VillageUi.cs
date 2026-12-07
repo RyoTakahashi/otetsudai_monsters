@@ -181,7 +181,7 @@ namespace Otetsudai.Village
             var ages = Row(card, 190f, 200f);
             int chosenAge = 0;
             var colors = Row(card, 480f, 170f);
-            var start = UiKit.Button(Row(card, 700f, 150f, 160f), "はじめる", UiKit.Accent, () => { }, 56);
+            var start = UiKit.FillButton(Row(card, 700f, 150f, 160f), "はじめる", UiKit.Accent, () => { }, 56);
             start.gameObject.SetActive(false);
             var colorTitle = UiKit.Label(Row(card, 400f, 80f), "じぶんの いろを えらんでね", 48, UiKit.Ink);
             colorTitle.gameObject.SetActive(false);
@@ -237,7 +237,7 @@ namespace Otetsudai.Village
 
             if (request == null)
             {
-                UiKit.Button(Row(card, 290f, 110f, 260f), "またね", UiKit.Soft, () => { Close(); close(); }, 46, UiKit.Ink);
+                UiKit.FillButton(Row(card, 290f, 110f, 260f), "またね", UiKit.Soft, () => { Close(); close(); }, 46, UiKit.Ink);
                 return;
             }
             if (hasChoices)
@@ -245,14 +245,14 @@ namespace Otetsudai.Village
                 for (int i = 0; i < action.choices.Length; i++)
                 {
                     int k = i;
-                    UiKit.Button(Row(card, 290f + i * 130f, 112f, 60f), action.choices[i], UiKit.Accent, () => accept(k), 46);
+                    UiKit.FillButton(Row(card, 290f + i * 130f, 112f, 60f), action.choices[i], UiKit.Accent, () => accept(k), 46);
                 }
-                UiKit.Button(Row(card, 290f + action.choices.Length * 130f + 20f, 100f, 300f), "あとで", UiKit.Soft, () => { Close(); close(); }, 42, UiKit.Ink);
+                UiKit.FillButton(Row(card, 290f + action.choices.Length * 130f + 20f, 100f, 300f), "あとで", UiKit.Soft, () => { Close(); close(); }, 42, UiKit.Ink);
             }
             else
             {
-                UiKit.Button(Row(card, 290f, 150f, 120f), "やってみる！", UiKit.Accent, () => accept(0), 60);
-                UiKit.Button(Row(card, 460f, 100f, 300f), "あとで", UiKit.Soft, () => { Close(); close(); }, 42, UiKit.Ink);
+                UiKit.FillButton(Row(card, 290f, 150f, 120f), "やってみる！", UiKit.Accent, () => accept(0), 60);
+                UiKit.FillButton(Row(card, 460f, 100f, 300f), "あとで", UiKit.Soft, () => { Close(); close(); }, 42, UiKit.Ink);
             }
         }
 
@@ -287,7 +287,7 @@ namespace Otetsudai.Village
                 btn.gameObject.AddComponent<PopIn>();
                 stamped();
             };
-            UiKit.Button(UiKit.Place(UiKit.Rect("Back", safe), new Vector2(0.5f, 0f), new Vector2(320f, 110f), new Vector2(0f, 120f)), "もどる", new Color(1f, 1f, 1f, 0.25f), () => { Close(); cancel(); }, 42);
+            UiKit.FillButton(UiKit.Place(UiKit.Rect("Back", safe), new Vector2(0.5f, 0f), new Vector2(320f, 110f), new Vector2(0f, 120f)), "もどる", new Color(1f, 1f, 1f, 0.25f), () => { Close(); cancel(); }, 42);
         }
 
         /// <summary>ありがとう＋できごと</summary>
@@ -300,7 +300,7 @@ namespace Otetsudai.Village
             UiKit.Label(tag.transform, name, 44, Color.white);
             UiKit.Label(Row(card, 70f, 110f, 60f), "ありがとう！", 66, UiKit.Ink, TextAnchor.MiddleLeft);
             for (int i = 0; i < lines.Count; i++) UiKit.Label(Row(card, 190f + i * 90f, 90f, 60f), lines[i], 44, UiKit.Ink, TextAnchor.MiddleLeft);
-            UiKit.Button(Row(card, 200f + lines.Count * 90f, 110f, 280f), "うん！", UiKit.Accent, () => { Close(); close(); }, 50);
+            UiKit.FillButton(Row(card, 200f + lines.Count * 90f, 110f, 280f), "うん！", UiKit.Accent, () => { Close(); close(); }, 50);
         }
 
         /// <summary>けいじばん：きょうのおねがい（5つ）。触ると、その仲間のところへ歩いていく</summary>
@@ -340,7 +340,7 @@ namespace Otetsudai.Village
                     b.onClick.AddListener(() => { Close(); pick(req); });
                 }
             }
-            UiKit.Button(Row(card.rectTransform, 190f + rows.Count * 190f, 100f, 320f), "とじる", UiKit.Soft, Close, 44, UiKit.Ink);
+            UiKit.FillButton(Row(card.rectTransform, 190f + rows.Count * 190f, 100f, 320f), "とじる", UiKit.Soft, Close, 44, UiKit.Ink);
         }
     }
 
