@@ -13,6 +13,11 @@
 
 初回の `.meta` ファイル（Unity が作る）はコミットしてよい。
 
+### 初回に「Safe Mode」になり、`Text`・`Image`・`Button` が見つからないエラーが出たら
+
+画面の部品のパッケージ「Unity UI」（com.unity.ugui）が入っていない。
+Window → Package Manager → 左上の「Unity Registry」→「Unity UI」を選んで Install。入ると自動でコンパイルし直され、Safe Mode が終わる。
+
 ## 操作（分身）
 
 | 操作 | 動き |
