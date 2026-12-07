@@ -81,8 +81,10 @@ namespace Otetsudai.Village
             var es = new GameObject("EventSystem", typeof(EventSystem));
 #if ENABLE_INPUT_SYSTEM && OTETSUDAI_INPUT_SYSTEM
             es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
-#else
+#elif ENABLE_LEGACY_INPUT_MANAGER
             es.AddComponent<StandaloneInputModule>();
+#else
+            Debug.LogError("ボタンが押せません。Package Manager で「Input System」を入れてください（unity/README.md）");
 #endif
         }
 

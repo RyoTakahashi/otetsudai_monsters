@@ -18,6 +18,10 @@ namespace Otetsudai.Village
             public Vector2 Position;
         }
 
+#if !(ENABLE_INPUT_SYSTEM && OTETSUDAI_INPUT_SYSTEM) && !ENABLE_LEGACY_INPUT_MANAGER
+        static bool warned;
+#endif
+
         public static State Read()
         {
             var s = new State();
@@ -28,12 +32,18 @@ namespace Otetsudai.Village
             s.Held = p.press.isPressed;
             s.Up = p.press.wasReleasedThisFrame;
             s.Position = p.position.ReadValue();
-#else
+#elif ENABLE_LEGACY_INPUT_MANAGER
             // 旧 Input：タッチはマウスとしても届く（Input.simulateMouseWithTouches）
             s.Down = Input.GetMouseButtonDown(0);
             s.Held = Input.GetMouseButton(0);
             s.Up = Input.GetMouseButtonUp(0);
             s.Position = Input.mousePosition;
+#else
+            if (!warned)
+            {
+                warned = true;
+                Debug.LogError("入力が読めません。Package Manager で「Input System」を入れてください（unity/README.md）");
+            }
 #endif
             return s;
         }

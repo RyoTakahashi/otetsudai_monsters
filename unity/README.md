@@ -13,6 +13,11 @@
 
 初回の `.meta` ファイル（Unity が作る）はコミットしてよい。
 
+### ボタンが押せない・クリックしても歩かないとき
+
+入力のパッケージ「Input System」が入っていない（Unity 6 は新しい入力方式が標準）。
+Window → Package Manager →「Unity Registry」→「Input System」を Install。「新しい入力を有効にして再起動しますか？」と聞かれたら Yes（Unity が再起動する）。
+
 ### 初回に「Safe Mode」になり、`Text`・`Image`・`Button` が見つからないエラーが出たら
 
 画面の部品のパッケージ「Unity UI」（com.unity.ugui）が入っていない。
