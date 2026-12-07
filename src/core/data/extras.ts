@@ -12,6 +12,7 @@ export const APP_ONLY_ACTIONS: SheetAction[] = [
   {
     id: 'X01',
     domain: 'family',
+    category: 'help',
     subcategory: 'じぶんでできた',
     theme: 'じぶんで できた',
     habit: 'ひとりで歯みがき／自分で着替え／お片付け／くつをそろえる',
@@ -467,6 +468,141 @@ export const ACTION_EXTRAS: Record<string, ActionExtras> = {
       sources: [],
     },
     character: { name: 'ミドリノ', description: 'ねるまえに そっと あらわれる。', shape: 'sprout', favorite: 'leaf' },
+  },
+
+  // ---------------- お手伝い・やさしさ（2026-12-07 追加・下書き） ----------------
+  H01: {
+    emoji: '🍽️', draft: true,
+    choiceLabels: ['たべおわった おさらを はこぶ'],
+    card: {
+      kid: 'たべおわった おさらを だいどころへ。それだけで おうちの ひとが たすかるよ。',
+      parent: '食器を運ぶのは小さいうちから始めやすいお手伝いです。割れにくい食器から任せ、「助かったよ」と具体的に伝えると続きやすくなります。',
+      talk: 'どの おさらなら はこべそう？',
+      sources: [],
+    },
+    character: { name: 'オサラッコ', description: 'おさらを つみかさねるのが とくい。', shape: 'wide', favorite: 'berry' },
+  },
+  H02: {
+    emoji: '🧽', draft: true,
+    choiceLabels: ['ごはんの まえに テーブルを ふく'],
+    card: {
+      kid: 'ぴかぴかの テーブルで たべると、ごはんが もっと おいしいね。',
+      parent: '台ふきを絞る・広い面を拭くといった動きは手先の発達にもつながります。仕上がりより「やろうとしたこと」を認めてください。',
+      talk: 'どこから ふこうか？',
+      sources: [],
+    },
+    character: { name: 'フキフキ', description: 'くるくる まわって ぴかぴかに する。', shape: 'round', favorite: 'water' },
+  },
+  H03: {
+    emoji: '👕', draft: true,
+    choiceLabels: ['タオルを たたむ', 'くつしたを ペアに する'],
+    card: {
+      kid: 'せんたくものを たたむと、つぎに つかう ひとが きもちいいよ。',
+      parent: '靴下のペア探しは小さい子でも楽しめる「仲間集め」です。たたみ方はきれいでなくて大丈夫です。',
+      talk: 'おなじ くつした みつけられる？',
+      sources: [],
+    },
+    character: { name: 'タタミン', description: 'ふわふわの せんたくものに くるまって ねる。', shape: 'wide', favorite: 'sun' },
+  },
+  H04: {
+    emoji: '👞', draft: true,
+    choiceLabels: ['げんかんの くつを そろえる'],
+    card: {
+      kid: 'くつが そろっていると、つぎに はくとき すぐ はけるよ。',
+      parent: '靴をそろえる習慣は、次の行動の準備（段取り）を覚える入口になります。',
+      talk: 'だれの くつが ならんでる？',
+      sources: [],
+    },
+    character: { name: 'ソロエル', description: '2ほんの あしで ぴしっと たつ。', shape: 'tall', favorite: 'seed' },
+  },
+  H05: {
+    emoji: '🧺', draft: true,
+    choiceLabels: ['かごを もつ', 'リストの ものを さがす'],
+    card: {
+      kid: 'おかいものの リストから さがすのは、たからさがし みたい。',
+      parent: '買い物の手伝いは、モノがどこから来るか・何を選ぶかを話すきっかけになります。迷子にならないよう、目の届く範囲でお願いしてください。',
+      talk: 'つぎは なにを さがす？',
+      sources: [],
+    },
+    character: { name: 'カゴモチ', description: 'かごの なかに すっぽり はいる。', shape: 'round', favorite: 'berry' },
+  },
+  H06: {
+    emoji: '🪴', draft: true,
+    choiceLabels: ['うえきに みずを あげる'],
+    card: {
+      kid: 'みずを あげると、しょくぶつは ぐんぐん そだつよ。',
+      parent: '毎日の水やりは、生き物の変化に気づく習慣になります。あげすぎに注意して、土の乾き具合を一緒に見てください。',
+      talk: 'つちは かわいてる かな？',
+      sources: [],
+    },
+    character: { name: 'ジョウロン', description: 'あたまから ちょっとずつ みずが でる。', shape: 'drop', favorite: 'water' },
+  },
+  K01: {
+    emoji: '💐', draft: true,
+    choiceLabels: ['「ありがとう」を いう'],
+    card: {
+      kid: '「ありがとう」と いうと、いった ひとも いわれた ひとも うれしいね。',
+      parent: '感謝を言葉にする習慣は、人との関係づくりの土台になります。大人が先に「ありがとう」を言う姿を見せるのがいちばんの近道です。',
+      talk: 'きょう だれに「ありがとう」を いった？',
+      sources: [],
+    },
+    character: { name: 'ニコリ', description: 'ありがとうを きくと ほっぺが ひかる。', shape: 'round', favorite: 'sun' },
+  },
+  K02: {
+    emoji: '🤝', draft: true,
+    choiceLabels: ['「ごめんね」を いう'],
+    card: {
+      kid: '「ごめんね」は なかなおりの まほうの ことば。',
+      parent: '謝る経験は関係を修復する力を育てます。責める記録にならないよう、言えたこと自体を認めてください。',
+      talk: 'ごめんねって いえたら どんな きもち？',
+      sources: [],
+    },
+    character: { name: 'ナカナオリ', description: 'ふたつに わかれても また くっつく。', shape: 'drop', favorite: 'leaf' },
+  },
+  K03: {
+    emoji: '🚶', draft: true,
+    choiceLabels: ['じゅんばんを まもる', 'じゅんばんを まつ'],
+    card: {
+      kid: 'じゅんばんを まもると、みんなが きもちよく あそべるよ。',
+      parent: '順番を待つのは幼児にとって難しいことです。待てた時間の長さより、「待てたね」と伝えることを大切にしてください。',
+      talk: 'じゅんばん まてたのは どこ？',
+      sources: [],
+    },
+    character: { name: 'マツッチ', description: 'ならんで まつのが だいすき。', shape: 'tall', favorite: 'seed' },
+  },
+  K04: {
+    emoji: '🍪', draft: true,
+    choiceLabels: ['おもちゃを かす', 'おやつを わける'],
+    card: {
+      kid: 'わけっこすると、ひとりより たのしいね。',
+      parent: '分け合う経験は公平さの感覚の入口です。無理に貸させるのではなく、自分から分けられたときに認めると定着しやすくなります。',
+      talk: 'なにを わけっこ した？',
+      sources: [],
+    },
+    character: { name: 'ハンブン', description: 'なんでも はんぶんこに する。', shape: 'star', favorite: 'berry' },
+  },
+  K05: {
+    emoji: '👋', draft: true,
+    choiceLabels: ['「おはよう」「いってきます」を いう'],
+    card: {
+      kid: 'あいさつで、きょうも いい 1にちの はじまり。',
+      parent: 'あいさつは家族や地域とのつながりの入口です。まずは家の中から始めてください。',
+      talk: 'きょう さいしょに あいさつ したのは だれ？',
+      sources: [],
+    },
+    character: { name: 'オハヨン', description: 'あさ いちばんに めを さます。', shape: 'sprout', favorite: 'sun' },
+  },
+  K06: {
+    emoji: '💗', draft: true,
+    choiceLabels: ['こまっている ひとに こえを かける'],
+    card: {
+      kid: 'こまっている ひとに「だいじょうぶ？」。やさしい きもちが つたわるよ。',
+      parent: '思いやりの行動は、まず家族や友だちへの声かけから。知らない人への声かけは必ず大人と一緒に行ってください。',
+      talk: 'どんな ときに「だいじょうぶ？」って いう？',
+      sources: [],
+    },
+    safety: '知らない人への声かけは大人と一緒に。',
+    character: { name: 'ヤサシン', description: 'そっと となりに すわって くれる。', shape: 'drop', favorite: 'leaf' },
   },
 
   // ---------------- アプリ独自 ----------------

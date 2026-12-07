@@ -6,6 +6,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A01",
     "domain": "eat",
+    "category": "sustainability",
     "subcategory": "たべきる",
     "theme": "ごはんはどこから来た？",
     "habit": "食前に今日の食材を1つ言う／ごちそうさままで食べる",
@@ -30,6 +31,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A02",
     "domain": "eat",
+    "category": "sustainability",
     "subcategory": "しゅんをたべる",
     "theme": "しゅんのたべもの",
     "habit": "週1で旬のものを一緒に選ぶ",
@@ -53,6 +55,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A03",
     "domain": "eat",
+    "category": "sustainability",
     "subcategory": "ちょうどいいりょう",
     "theme": "ちょうどいい",
     "habit": "自分で盛る量を決める",
@@ -75,6 +78,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A04",
     "domain": "eat",
+    "category": "sustainability",
     "subcategory": "はしっこもたべもの",
     "theme": "皮や端っこも食べ物",
     "habit": "親子でひと品作る",
@@ -97,6 +101,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A05",
     "domain": "eat",
+    "category": "sustainability",
     "subcategory": "いろいろたべる",
     "theme": "いろんな食べ物",
     "habit": "週1で「はじめての食材」に挑戦",
@@ -120,6 +125,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A06",
     "domain": "water_energy",
+    "category": "sustainability",
     "subcategory": "みずをたいせつに",
     "theme": "水の旅",
     "habit": "歯みがき中は水を止める",
@@ -143,6 +149,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A07",
     "domain": "water_energy",
+    "category": "sustainability",
     "subcategory": "でんきをけす",
     "theme": "電気の見えない旅",
     "habit": "部屋を出るとき電気を消す係",
@@ -165,6 +172,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A08",
     "domain": "water_energy",
+    "category": "sustainability",
     "subcategory": "ちょうどいいすずしさ",
     "theme": "季節の過ごし方",
     "habit": "「ちょうどいい」を探す（1枚着る・脱ぐ）",
@@ -188,6 +196,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A09",
     "domain": "water_energy",
+    "category": "sustainability",
     "subcategory": "まっているでんき",
     "theme": "待機している電気",
     "habit": "親と待機電力のプラグを探す",
@@ -210,6 +219,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A10",
     "domain": "water_energy",
+    "category": "sustainability",
     "subcategory": "みずのゆくえ",
     "theme": "使った水はどこへ？",
     "habit": "洗剤を使いすぎない／油を流さない（親と）",
@@ -233,6 +243,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A11",
     "domain": "things",
+    "category": "sustainability",
     "subcategory": "ごみのいきさき",
     "theme": "ごみの行き先",
     "habit": "分別を1つ担当する",
@@ -255,6 +266,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A12",
     "domain": "things",
+    "category": "sustainability",
     "subcategory": "モノのたび",
     "theme": "モノのたび",
     "habit": "月1の「おもちゃ会議」で次の人へ／直す",
@@ -278,6 +290,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A13",
     "domain": "things",
+    "category": "sustainability",
     "subcategory": "つかいすてへらす",
     "theme": "使い捨て",
     "habit": "水筒や自分のお箸を持つ",
@@ -300,6 +313,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A14",
     "domain": "things",
+    "category": "sustainability",
     "subcategory": "つつみのそうだん",
     "theme": "包装の層",
     "habit": "買い物で包装の多さを探す",
@@ -322,6 +336,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A15",
     "domain": "things",
+    "category": "sustainability",
     "subcategory": "かみときのたび",
     "theme": "紙と木",
     "habit": "紙を両面使う／大事に使う",
@@ -345,6 +360,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A16",
     "domain": "things",
+    "category": "sustainability",
     "subcategory": "ほしいとひつよう",
     "theme": "ほしいと必要のちがい",
     "habit": "「ほしいリスト」に書いて3日待つ",
@@ -367,6 +383,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A17",
     "domain": "nature",
+    "category": "sustainability",
     "subcategory": "いきものさがし",
     "theme": "近所の生き物",
     "habit": "週1の散歩で1種見つける",
@@ -390,6 +407,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A18",
     "domain": "nature",
+    "category": "sustainability",
     "subcategory": "すみかをつくる",
     "theme": "すみか（土・水・植物）",
     "habit": "窓辺で植物を育てる",
@@ -412,6 +430,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A19",
     "domain": "nature",
+    "category": "sustainability",
     "subcategory": "かわるきせつ",
     "theme": "季節の変化",
     "habit": "同じ場所を撮って比べる",
@@ -435,6 +454,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A20",
     "domain": "nature",
+    "category": "sustainability",
     "subcategory": "いきものをまもる",
     "theme": "生き物を守るルール",
     "habit": "取りすぎない／ごみを持ち帰る",
@@ -459,6 +479,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A21",
     "domain": "nature",
+    "category": "sustainability",
     "subcategory": "おうちのいきもの",
     "theme": "飼っている生き物・外から来た生き物",
     "habit": "飼っている生き物を野外に放さない約束",
@@ -481,6 +502,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A22",
     "domain": "nature",
+    "category": "sustainability",
     "subcategory": "あめのたび",
     "theme": "雨のゆくえ",
     "habit": "雨の日に水のゆくえを観察",
@@ -504,6 +526,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A23",
     "domain": "outing",
+    "category": "sustainability",
     "subcategory": "のりものえらび",
     "theme": "乗り物のちがい",
     "habit": "近場は歩く・電車に乗る",
@@ -526,6 +549,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A24",
     "domain": "outing",
+    "category": "sustainability",
     "subcategory": "ちかくのおみせ",
     "theme": "地元のお店",
     "habit": "産直や商店街を見に行く",
@@ -549,6 +573,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A25",
     "domain": "outing",
+    "category": "sustainability",
     "subcategory": "もちものじゅんび",
     "theme": "持ち物の準備",
     "habit": "水筒やエコバッグを自分で用意",
@@ -571,6 +596,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A26",
     "domain": "outing",
+    "category": "sustainability",
     "subcategory": "しぜんスポットへ",
     "theme": "自然スポット",
     "habit": "公園・川・海を訪ねる",
@@ -594,6 +620,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A27",
     "domain": "protect",
+    "category": "sustainability",
     "subcategory": "からだをまもる",
     "theme": "暑さ・寒さ",
     "habit": "帽子・水分・服の調整",
@@ -616,6 +643,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A28",
     "domain": "protect",
+    "category": "sustainability",
     "subcategory": "もしものとき",
     "theme": "もしものとき",
     "habit": "家族で「もしものばしょ」を話す",
@@ -638,6 +666,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A29",
     "domain": "protect",
+    "category": "sustainability",
     "subcategory": "うみ・かわのごみ",
     "theme": "海や川のごみ",
     "habit": "見つけたごみを大人と一緒に拾う",
@@ -661,6 +690,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A30",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "ひとにおしえる",
     "theme": "図鑑を親に教える",
     "habit": "「おしえて」カードを見せる",
@@ -683,6 +713,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A31",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "おやこクイズ",
     "theme": "親子クイズ",
     "habit": "週末に出題し合う",
@@ -705,6 +736,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A32",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "ありがとうのわ",
     "theme": "作る人・運ぶ人",
     "habit": "感謝の言葉を言う",
@@ -728,6 +760,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A33",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "かぞくのやくそく",
     "theme": "みんなで決める",
     "habit": "今週の「やくそく」を1つ決める",
@@ -750,6 +783,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A34",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "みんなのぶん",
     "theme": "分け合い",
     "habit": "おやつや道具を分ける・順番を守る",
@@ -772,6 +806,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A35",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "ほんとかな",
     "theme": "ことばと中身",
     "habit": "パッケージのことばを探し「どういう意味？」と聞く",
@@ -794,6 +829,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A36",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "かぞえたいけん",
     "theme": "数える・見える化",
     "habit": "1日のごみ袋の数や電気の使い方を数える",
@@ -817,6 +853,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A37",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "つながりのえ",
     "theme": "つながりマップ",
     "habit": "1つのモノの「どこから来て、どこへ行く？」を絵に描く",
@@ -839,6 +876,7 @@ export const SHEET_ACTIONS: SheetAction[] = [
   {
     "id": "A38",
     "domain": "family",
+    "category": "sustainability",
     "subcategory": "しぜんにありがとう",
     "theme": "自然に助けてもらっていること",
     "habit": "寝る前に自然に助けてもらったことを3つ言う",
@@ -857,6 +895,284 @@ export const SHEET_ACTIONS: SheetAction[] = [
     "timeLabel": "毎日",
     "frequency": "daily",
     "withParent": false
+  },
+  {
+    "id": "H01",
+    "domain": "family",
+    "category": "help",
+    "subcategory": "おさらはこび",
+    "theme": "おてつだいの はじまり",
+    "habit": "食べ終わったらお皿を台所へ運ぶ",
+    "choices": [
+      "食べ終わったらお皿を台所へ運ぶ"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "家事への参加、自己効力感",
+    "expertCode": "S1",
+    "expertSecondary": [
+      "S3"
+    ],
+    "concepts": "家庭内の役割、自立",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "毎食",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "H02",
+    "domain": "family",
+    "category": "help",
+    "subcategory": "テーブルふき",
+    "theme": "テーブルを ととのえる",
+    "habit": "ごはんの前にテーブルをふく",
+    "choices": [
+      "ごはんの前にテーブルをふく"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "家事への参加",
+    "expertCode": "S1",
+    "expertSecondary": [
+      "S3"
+    ],
+    "concepts": "家庭内の役割",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "毎日",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "H03",
+    "domain": "family",
+    "category": "help",
+    "subcategory": "せんたくたたみ",
+    "theme": "せんたくものの ゆくえ",
+    "habit": "タオルをたたむ／くつしたをペアにする",
+    "choices": [
+      "タオルをたたむ",
+      "くつしたをペアにする"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "家事への参加、手先の発達",
+    "expertCode": "S1",
+    "expertSecondary": [
+      "E6"
+    ],
+    "concepts": "家庭内の役割、モノを長く使う",
+    "ageMin": 4,
+    "ageMax": 6,
+    "timeLabel": "随時",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "H04",
+    "domain": "family",
+    "category": "help",
+    "subcategory": "くつならべ",
+    "theme": "げんかんを ととのえる",
+    "habit": "玄関の靴をそろえる",
+    "choices": [
+      "玄関の靴をそろえる"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "生活習慣",
+    "expertCode": "S1",
+    "expertSecondary": [
+      "S3"
+    ],
+    "concepts": "家庭内の役割",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "毎日",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "H05",
+    "domain": "family",
+    "category": "help",
+    "subcategory": "おかいものてつだい",
+    "theme": "おかいもの",
+    "habit": "買い物でかごを持つ／リストのものを探す",
+    "choices": [
+      "買い物でかごを持つ",
+      "リストのものを探す"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "買い物の理解",
+    "expertCode": "S4",
+    "expertSecondary": [
+      "F1"
+    ],
+    "concepts": "消費者としての選択",
+    "ageMin": 4,
+    "ageMax": 6,
+    "timeLabel": "買い物時",
+    "frequency": "occasion",
+    "withParent": false
+  },
+  {
+    "id": "H06",
+    "domain": "family",
+    "category": "help",
+    "subcategory": "みずやり",
+    "theme": "みずを あげる",
+    "habit": "植木に水をあげる",
+    "choices": [
+      "植木に水をあげる"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "生き物の世話",
+    "expertCode": "E5",
+    "expertSecondary": [
+      "S1"
+    ],
+    "concepts": "生き物への配慮",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "毎日",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "K01",
+    "domain": "family",
+    "category": "kindness",
+    "subcategory": "ありがとう",
+    "theme": "「ありがとう」の ちから",
+    "habit": "「ありがとう」を言う",
+    "choices": [
+      "「ありがとう」を言う"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "感謝、関係づくり",
+    "expertCode": "S3",
+    "expertSecondary": [
+      "S1"
+    ],
+    "concepts": "感謝",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "毎日",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "K02",
+    "domain": "family",
+    "category": "kindness",
+    "subcategory": "ごめんね",
+    "theme": "「ごめんね」で なかなおり",
+    "habit": "「ごめんね」を言う",
+    "choices": [
+      "「ごめんね」を言う"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "関係の修復",
+    "expertCode": "S3",
+    "expertSecondary": [
+      "S1"
+    ],
+    "concepts": "関係の修復",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "随時",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "K03",
+    "domain": "family",
+    "category": "kindness",
+    "subcategory": "じゅんばん",
+    "theme": "じゅんばんこ",
+    "habit": "順番を守る／順番を待つ",
+    "choices": [
+      "順番を守る",
+      "順番を待つ"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "ルールを守る",
+    "expertCode": "G1",
+    "expertSecondary": [
+      "S2"
+    ],
+    "concepts": "ルール、公正",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "外出時",
+    "frequency": "occasion",
+    "withParent": false
+  },
+  {
+    "id": "K04",
+    "domain": "family",
+    "category": "kindness",
+    "subcategory": "わけっこ",
+    "theme": "わけあう",
+    "habit": "おもちゃを貸す／おやつを分ける",
+    "choices": [
+      "おもちゃを貸す",
+      "おやつを分ける"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "分け合い",
+    "expertCode": "S2",
+    "expertSecondary": [
+      "S3"
+    ],
+    "concepts": "分け合い、公正",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "随時",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "K05",
+    "domain": "family",
+    "category": "kindness",
+    "subcategory": "あいさつ",
+    "theme": "あいさつ",
+    "habit": "「おはよう」「いってきます」を言う",
+    "choices": [
+      "「おはよう」「いってきます」を言う"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "地域とのつながり",
+    "expertCode": "S3",
+    "expertSecondary": [],
+    "concepts": "つながり",
+    "ageMin": 3,
+    "ageMax": 6,
+    "timeLabel": "毎日",
+    "frequency": "daily",
+    "withParent": false
+  },
+  {
+    "id": "K06",
+    "domain": "family",
+    "category": "kindness",
+    "subcategory": "だいじょうぶ？",
+    "theme": "こまっている ひと",
+    "habit": "困っている人に大人と一緒に声をかける",
+    "choices": [
+      "困っている人に大人と一緒に声をかける"
+    ],
+    "gameReturn": "むらの仲間が「ありがとう」",
+    "lifeReturn": "思いやり",
+    "expertCode": "S3",
+    "expertSecondary": [
+      "S2"
+    ],
+    "concepts": "思いやり",
+    "ageMin": 5,
+    "ageMax": 6,
+    "timeLabel": "随時",
+    "frequency": "daily",
+    "withParent": true
   }
 ];
 

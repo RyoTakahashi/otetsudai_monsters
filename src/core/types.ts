@@ -5,12 +5,16 @@
 export type DomainId = 'eat' | 'water_energy' | 'things' | 'nature' | 'outing' | 'protect' | 'family';
 
 /** 記録できる間隔 */
+/** 区分（シートの「区分」列）：サステナ／お手伝い／やさしさ */
+export type ActionCategory = 'sustainability' | 'help' | 'kindness';
+
 export type Frequency = 'daily' | 'occasion' | 'weekly' | 'monthly' | 'once';
 
 /** スプレッドシート「アクション一覧」の1行（自動生成） */
 export interface SheetAction {
   id: string;
   domain: DomainId;
+  category: ActionCategory;
   /** 小分類＝キャラと出会う単位 */
   subcategory: string;
   /** 図鑑で学ぶテーマ */

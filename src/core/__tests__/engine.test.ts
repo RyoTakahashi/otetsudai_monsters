@@ -61,7 +61,9 @@ const child = (s: GameState) => s.children[0];
 
 describe('content', () => {
   it('38 sheet actions + app-only, every action has a character and weight', () => {
-    expect(ACTIONS.filter((a) => !a.appOnly)).toHaveLength(38);
+    expect(ACTIONS.filter((a) => !a.appOnly && a.category === 'sustainability')).toHaveLength(38);
+    expect(ACTIONS.filter((a) => a.category === 'help' && !a.appOnly)).toHaveLength(6);
+    expect(ACTIONS.filter((a) => a.category === 'kindness')).toHaveLength(6);
     expect(ACTIONS.find((a) => a.id === 'X01')?.domain).toBe('family');
     for (const a of ACTIONS) {
       expect(a.weight).toBeGreaterThan(0);

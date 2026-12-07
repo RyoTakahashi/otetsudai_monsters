@@ -1,0 +1,1415 @@
+{
+ "version": 1,
+ "domains": [
+  {
+   "id": "eat",
+   "kidName": "たべる",
+   "emoji": "🍙",
+   "color": "#ef8a2c"
+  },
+  {
+   "id": "water_energy",
+   "kidName": "みず・でんき",
+   "emoji": "💧",
+   "color": "#2f8fd6"
+  },
+  {
+   "id": "things",
+   "kidName": "ごみ・モノ",
+   "emoji": "♻️",
+   "color": "#8a68cf"
+  },
+  {
+   "id": "nature",
+   "kidName": "いきもの",
+   "emoji": "🌳",
+   "color": "#2fa463"
+  },
+  {
+   "id": "outing",
+   "kidName": "でかける",
+   "emoji": "👟",
+   "color": "#e0607e"
+  },
+  {
+   "id": "protect",
+   "kidName": "まもる",
+   "emoji": "🛡️",
+   "color": "#d5523f"
+  },
+  {
+   "id": "family",
+   "kidName": "かぞく・まち",
+   "emoji": "🏠",
+   "color": "#c99a12"
+  }
+ ],
+ "actions": [
+  {
+   "id": "A01",
+   "domain": "eat",
+   "category": "sustainability",
+   "subcategory": "たべきる",
+   "emoji": "🍚",
+   "choices": [
+    "きょうの たべものを 1つ いう",
+    "ごちそうさままで たべる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "ごはんは はたけや うみから、たくさんの ひとの てを とおって とどくよ。",
+   "talk": "この にんじんは どこから きたと おもう？"
+  },
+  {
+   "id": "A02",
+   "domain": "eat",
+   "category": "sustainability",
+   "subcategory": "しゅんをたべる",
+   "emoji": "🍓",
+   "choices": [
+    "しゅんの たべものを えらぶ"
+   ],
+   "frequency": "weekly",
+   "weight": 3,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": true,
+   "kid": "やさいや くだものには いちばん おいしい「しゅん」の きせつが あるよ。",
+   "talk": "いまの きせつに おいしい たべものは なにかな？"
+  },
+  {
+   "id": "A03",
+   "domain": "eat",
+   "category": "sustainability",
+   "subcategory": "ちょうどいいりょう",
+   "emoji": "🥄",
+   "choices": [
+    "じぶんで もる りょうを きめる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "おおすぎても すくなすぎても こまる。「ちょうどいい」を さがそう。",
+   "talk": "きょうは どのくらい たべられそう？"
+  },
+  {
+   "id": "A04",
+   "domain": "eat",
+   "category": "sustainability",
+   "subcategory": "はしっこもたべもの",
+   "emoji": "🥕",
+   "choices": [
+    "おやこで ひとしな つくる"
+   ],
+   "frequency": "weekly",
+   "weight": 3,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": true,
+   "kid": "やさいの かわや はしっこも、くふうすると おいしく たべられるよ。",
+   "talk": "すてちゃう ところで なにか つくれるかな？"
+  },
+  {
+   "id": "A05",
+   "domain": "eat",
+   "category": "sustainability",
+   "subcategory": "いろいろたべる",
+   "emoji": "🫑",
+   "choices": [
+    "はじめての たべものに ちょうせん"
+   ],
+   "frequency": "weekly",
+   "weight": 3,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "せかいには いろんな たべものが ある。ひとくち ためすと しってる ものが ふえるよ。",
+   "talk": "どんな あじが すると おもう？"
+  },
+  {
+   "id": "A06",
+   "domain": "water_energy",
+   "category": "sustainability",
+   "subcategory": "みずをたいせつに",
+   "emoji": "🚰",
+   "choices": [
+    "はみがきの あいだ みずを とめる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "すいどうの みずは かわや やまから ながい たびを して くるよ。",
+   "talk": "すいどうの みずは どこから くると おもう？"
+  },
+  {
+   "id": "A07",
+   "domain": "water_energy",
+   "category": "sustainability",
+   "subcategory": "でんきをけす",
+   "emoji": "💡",
+   "choices": [
+    "へやを でるとき でんきを けす"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "でんきは とおくの はつでんしょから みえない みちを とおって くるよ。",
+   "talk": "でんきは どこで つくられて いるのかな？"
+  },
+  {
+   "id": "A08",
+   "domain": "water_energy",
+   "category": "sustainability",
+   "subcategory": "ちょうどいいすずしさ",
+   "emoji": "🧥",
+   "choices": [
+    "1まい きる・ぬぐで ちょうどよく"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "あつい ときは 1まい ぬいで、さむい ときは 1まい きる。ちょうどいいを さがそう。",
+   "talk": "いまは あつい？ さむい？ ちょうどいい？"
+  },
+  {
+   "id": "A09",
+   "domain": "water_energy",
+   "category": "sustainability",
+   "subcategory": "まっているでんき",
+   "emoji": "🔌",
+   "choices": [
+    "まっている でんきの プラグを さがす"
+   ],
+   "frequency": "once",
+   "weight": 5,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": true,
+   "kid": "つかっていない ときも、こっそり でんきを つかって まっている ものが あるよ。",
+   "talk": "ねている ときも ひかっている ランプは どれかな？"
+  },
+  {
+   "id": "A10",
+   "domain": "water_energy",
+   "category": "sustainability",
+   "subcategory": "みずのゆくえ",
+   "emoji": "🫧",
+   "choices": [
+    "せんざいを つかいすぎない",
+    "あぶらを ながさない"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 5,
+   "ageMax": 6,
+   "withParent": true,
+   "kid": "ながした みずは かわや うみへ いくよ。よごれを へらすと いきものが よろこぶ。",
+   "talk": "ながした みずは どこへ いくと おもう？"
+  },
+  {
+   "id": "A11",
+   "domain": "things",
+   "category": "sustainability",
+   "subcategory": "ごみのいきさき",
+   "emoji": "♻️",
+   "choices": [
+    "ごみわけを 1つ たんとう"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "ごみは わけると また つかえる ものに うまれかわるよ。",
+   "talk": "この ごみは なにに うまれかわると おもう？"
+  },
+  {
+   "id": "A12",
+   "domain": "things",
+   "category": "sustainability",
+   "subcategory": "モノのたび",
+   "emoji": "🧸",
+   "choices": [
+    "おもちゃを つぎの ひとへ・なおす"
+   ],
+   "frequency": "monthly",
+   "weight": 5,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "つかわなく なった モノも、つぎの ひとの ところで また かつやく できるよ。",
+   "talk": "この おもちゃは つぎに だれの ところへ いったら うれしい？"
+  },
+  {
+   "id": "A13",
+   "domain": "things",
+   "category": "sustainability",
+   "subcategory": "つかいすてへらす",
+   "emoji": "🥤",
+   "choices": [
+    "すいとうや じぶんの おはしを もつ"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "いちどで すてる モノを へらすと、ごみも へるよ。",
+   "talk": "いちどで すてちゃう モノって どんな ものが あるかな？"
+  },
+  {
+   "id": "A14",
+   "domain": "things",
+   "category": "sustainability",
+   "subcategory": "つつみのそうだん",
+   "emoji": "📦",
+   "choices": [
+    "つつみの おおさを さがす"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "おかしの ふくろの なかに また ふくろ。つつみが なんかい あるか かぞえてみよう。",
+   "talk": "この おかし、つつみは なんまい あった？"
+  },
+  {
+   "id": "A15",
+   "domain": "things",
+   "category": "sustainability",
+   "subcategory": "かみときのたび",
+   "emoji": "📝",
+   "choices": [
+    "かみを りょうめん つかう"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "かみは きから つくられるよ。だいじに つかうと もりの ともだちが よろこぶ。",
+   "talk": "かみは なにから できているか しってる？"
+  },
+  {
+   "id": "A16",
+   "domain": "things",
+   "category": "sustainability",
+   "subcategory": "ほしいとひつよう",
+   "emoji": "🛒",
+   "choices": [
+    "ほしいものを かいて 3にち まつ"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 5,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "「ほしい」と「ひつよう」は ちがうことが ある。3にち まって かんがえてみよう。",
+   "talk": "まってみて、まだ ほしい？"
+  },
+  {
+   "id": "A17",
+   "domain": "nature",
+   "category": "sustainability",
+   "subcategory": "いきものさがし",
+   "emoji": "🐞",
+   "choices": [
+    "さんぽで いきものを 1ぴき みつける"
+   ],
+   "frequency": "weekly",
+   "weight": 3,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "ちかくの こうえんにも いろんな いきものが かくれて いるよ。",
+   "talk": "きょう みつけた いきものは どこに すんでいたかな？"
+  },
+  {
+   "id": "A18",
+   "domain": "nature",
+   "category": "sustainability",
+   "subcategory": "すみかをつくる",
+   "emoji": "🪴",
+   "choices": [
+    "まどべの しょくぶつを そだてる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "しょくぶつは つちと みずと ひかりで そだつ。ちいさな すみかを つくろう。",
+   "talk": "きのうと くらべて どこが かわった？"
+  },
+  {
+   "id": "A19",
+   "domain": "nature",
+   "category": "sustainability",
+   "subcategory": "かわるきせつ",
+   "emoji": "📷",
+   "choices": [
+    "おなじ ばしょを しゃしんで くらべる"
+   ],
+   "frequency": "monthly",
+   "weight": 5,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "おなじ ばしょでも きせつで いろや ようすが かわるよ。",
+   "talk": "まえの しゃしんと くらべて なにが ちがう？"
+  },
+  {
+   "id": "A20",
+   "domain": "nature",
+   "category": "sustainability",
+   "subcategory": "いきものをまもる",
+   "emoji": "🌼",
+   "choices": [
+    "とりすぎない",
+    "ごみを もちかえる"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "はなや むしを とりすぎないで、ごみは もちかえろう。いきものの おうちを まもれるよ。",
+   "talk": "ここに すんでいる いきものは だれかな？"
+  },
+  {
+   "id": "A21",
+   "domain": "nature",
+   "category": "sustainability",
+   "subcategory": "おうちのいきもの",
+   "emoji": "🐢",
+   "choices": [
+    "かっている いきものを そとに はなさない やくそく"
+   ],
+   "frequency": "once",
+   "weight": 5,
+   "ageMin": 5,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "かっている いきものを そとに はなすと、もとから すんでいる いきものが こまることが あるよ。",
+   "talk": "さいごまで いっしょに いるって やくそく できる？"
+  },
+  {
+   "id": "A22",
+   "domain": "nature",
+   "category": "sustainability",
+   "subcategory": "あめのたび",
+   "emoji": "☔",
+   "choices": [
+    "あめの みずの ゆくえを みる"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "ふった あめは どこへ いくのかな？ みずたまりや みぞを みてみよう。",
+   "talk": "あめの みずは このあと どこへ いくと おもう？"
+  },
+  {
+   "id": "A23",
+   "domain": "outing",
+   "category": "sustainability",
+   "subcategory": "のりものえらび",
+   "emoji": "🚶",
+   "choices": [
+    "ちかくは あるく・でんしゃに のる"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "あるいたり でんしゃに のったり すると、くうきを よごさずに でかけられるよ。",
+   "talk": "きょうは なにに のって でかけた？"
+  },
+  {
+   "id": "A24",
+   "domain": "outing",
+   "category": "sustainability",
+   "subcategory": "ちかくのおみせ",
+   "emoji": "🏪",
+   "choices": [
+    "ちかくの おみせを みにいく"
+   ],
+   "frequency": "monthly",
+   "weight": 5,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "ちかくの おみせには ちかくで とれた ものが ならんで いることが あるよ。",
+   "talk": "これは どこで とれたのかな？"
+  },
+  {
+   "id": "A25",
+   "domain": "outing",
+   "category": "sustainability",
+   "subcategory": "もちものじゅんび",
+   "emoji": "🎒",
+   "choices": [
+    "すいとうや エコバッグを じぶんで よういする"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "でかける まえに じぶんで じゅんび。もっていくと つかいすてが へるよ。",
+   "talk": "きょうは なにを もっていく？"
+  },
+  {
+   "id": "A26",
+   "domain": "outing",
+   "category": "sustainability",
+   "subcategory": "しぜんスポットへ",
+   "emoji": "🏞️",
+   "choices": [
+    "こうえん・かわ・うみに いく"
+   ],
+   "frequency": "monthly",
+   "weight": 5,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "もりや かわや うみには、そこに しか いない いきものが いるよ。",
+   "talk": "きょう いった ばしょで いちばん すきだった ものは？"
+  },
+  {
+   "id": "A27",
+   "domain": "protect",
+   "category": "sustainability",
+   "subcategory": "からだをまもる",
+   "emoji": "👒",
+   "choices": [
+    "ぼうし・すいぶん・ふくを ととのえる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "あつい ひは ぼうしと おみず。さむい ひは あったかい ふく。からだを まもろう。",
+   "talk": "きょうは どんな ふくが いいかな？"
+  },
+  {
+   "id": "A28",
+   "domain": "protect",
+   "category": "sustainability",
+   "subcategory": "もしものとき",
+   "emoji": "🏠",
+   "choices": [
+    "かぞくで もしもの ばしょを はなす"
+   ],
+   "frequency": "monthly",
+   "weight": 5,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": true,
+   "kid": "じしんや おおあめの とき、どこに いけば いいか かぞくで きめて おこう。",
+   "talk": "もしものとき、どこで あおうか？"
+  },
+  {
+   "id": "A29",
+   "domain": "protect",
+   "category": "sustainability",
+   "subcategory": "うみ・かわのごみ",
+   "emoji": "🏖️",
+   "choices": [
+    "みつけた ごみを おとなと ひろう"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": true,
+   "kid": "うみや かわの ごみを ひろうと、さかなや とりが あんしんして くらせるよ。",
+   "talk": "この ごみは どこから きたんだろう？"
+  },
+  {
+   "id": "A30",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "ひとにおしえる",
+   "emoji": "🗣️",
+   "choices": [
+    "ずかんを おうちのひとに おしえる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "しっている ことを だれかに おしえると、もっと よく わかるように なるよ。",
+   "talk": "ずかんで いちばん すきな ページを おしえて？"
+  },
+  {
+   "id": "A31",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "おやこクイズ",
+   "emoji": "❓",
+   "choices": [
+    "おやこで クイズを だしあう"
+   ],
+   "frequency": "weekly",
+   "weight": 3,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "おうちの ひとと クイズを だしあおう。こんどは きみが もんだいを つくる ばん！",
+   "talk": "おうちの ひとに どんな もんだいを だす？"
+  },
+  {
+   "id": "A32",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "ありがとうのわ",
+   "emoji": "🙏",
+   "choices": [
+    "ありがとうを いう"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "たべものや モノは、つくる ひと・はこぶ ひとの おかげで とどくよ。",
+   "talk": "この パンは だれの おかげで ここに あるのかな？"
+  },
+  {
+   "id": "A33",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "かぞくのやくそく",
+   "emoji": "🚩",
+   "choices": [
+    "こんしゅうの やくそくを 1つ きめる"
+   ],
+   "frequency": "weekly",
+   "weight": 3,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "かぞく みんなで はなしあって、こんしゅうの やくそくを きめよう。",
+   "talk": "こんしゅうは どんな やくそくに する？"
+  },
+  {
+   "id": "A34",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "みんなのぶん",
+   "emoji": "🍪",
+   "choices": [
+    "おやつや どうぐを わける",
+    "じゅんばんを まもる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "わけあったり じゅんばんを まもったり すると、みんなが うれしい。",
+   "talk": "わけてもらったら どんな きもち？"
+  },
+  {
+   "id": "A35",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "ほんとかな",
+   "emoji": "🔍",
+   "choices": [
+    "パッケージの ことばを さがして きいてみる"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 5,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "「エコ」「しぜん」って かいてあるけど ほんとかな？ おうちの ひとに きいてみよう。",
+   "talk": "この ことばは どういう いみだと おもう？"
+  },
+  {
+   "id": "A36",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "かぞえたいけん",
+   "emoji": "🔢",
+   "choices": [
+    "ごみぶくろや でんきを かぞえる"
+   ],
+   "frequency": "weekly",
+   "weight": 3,
+   "ageMin": 5,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "ごみぶくろの かずや ついている でんきを かぞえてみよう。かぞえると みえてくるよ。",
+   "talk": "せんしゅうと くらべて ふえた？ へった？"
+  },
+  {
+   "id": "A37",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "つながりのえ",
+   "emoji": "🗺️",
+   "choices": [
+    "モノの たびを えに かく"
+   ],
+   "frequency": "monthly",
+   "weight": 5,
+   "ageMin": 5,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "いつも つかう モノは どこから きて、どこへ いくのかな？ えに かいてみよう。",
+   "talk": "この モノの たびの はじまりは どこかな？"
+  },
+  {
+   "id": "A38",
+   "domain": "family",
+   "category": "sustainability",
+   "subcategory": "しぜんにありがとう",
+   "emoji": "🌙",
+   "choices": [
+    "しぜんに たすけてもらったことを 3つ いう"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "おひさま、あめ、かぜ、たべもの。しぜんに たすけて もらって いることは なにかな？",
+   "talk": "きょう しぜんに たすけて もらった ことは なに？"
+  },
+  {
+   "id": "H01",
+   "domain": "family",
+   "category": "help",
+   "subcategory": "おさらはこび",
+   "emoji": "🍽️",
+   "choices": [
+    "たべおわった おさらを はこぶ"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "たべおわった おさらを だいどころへ。それだけで おうちの ひとが たすかるよ。",
+   "talk": "どの おさらなら はこべそう？"
+  },
+  {
+   "id": "H02",
+   "domain": "family",
+   "category": "help",
+   "subcategory": "テーブルふき",
+   "emoji": "🧽",
+   "choices": [
+    "ごはんの まえに テーブルを ふく"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "ぴかぴかの テーブルで たべると、ごはんが もっと おいしいね。",
+   "talk": "どこから ふこうか？"
+  },
+  {
+   "id": "H03",
+   "domain": "family",
+   "category": "help",
+   "subcategory": "せんたくたたみ",
+   "emoji": "👕",
+   "choices": [
+    "タオルを たたむ",
+    "くつしたを ペアに する"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "せんたくものを たたむと、つぎに つかう ひとが きもちいいよ。",
+   "talk": "おなじ くつした みつけられる？"
+  },
+  {
+   "id": "H04",
+   "domain": "family",
+   "category": "help",
+   "subcategory": "くつならべ",
+   "emoji": "👞",
+   "choices": [
+    "げんかんの くつを そろえる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "くつが そろっていると、つぎに はくとき すぐ はけるよ。",
+   "talk": "だれの くつが ならんでる？"
+  },
+  {
+   "id": "H05",
+   "domain": "family",
+   "category": "help",
+   "subcategory": "おかいものてつだい",
+   "emoji": "🧺",
+   "choices": [
+    "かごを もつ",
+    "リストの ものを さがす"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 4,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "おかいものの リストから さがすのは、たからさがし みたい。",
+   "talk": "つぎは なにを さがす？"
+  },
+  {
+   "id": "H06",
+   "domain": "family",
+   "category": "help",
+   "subcategory": "みずやり",
+   "emoji": "🪴",
+   "choices": [
+    "うえきに みずを あげる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "みずを あげると、しょくぶつは ぐんぐん そだつよ。",
+   "talk": "つちは かわいてる かな？"
+  },
+  {
+   "id": "K01",
+   "domain": "family",
+   "category": "kindness",
+   "subcategory": "ありがとう",
+   "emoji": "💐",
+   "choices": [
+    "「ありがとう」を いう"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "「ありがとう」と いうと、いった ひとも いわれた ひとも うれしいね。",
+   "talk": "きょう だれに「ありがとう」を いった？"
+  },
+  {
+   "id": "K02",
+   "domain": "family",
+   "category": "kindness",
+   "subcategory": "ごめんね",
+   "emoji": "🤝",
+   "choices": [
+    "「ごめんね」を いう"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "「ごめんね」は なかなおりの まほうの ことば。",
+   "talk": "ごめんねって いえたら どんな きもち？"
+  },
+  {
+   "id": "K03",
+   "domain": "family",
+   "category": "kindness",
+   "subcategory": "じゅんばん",
+   "emoji": "🚶",
+   "choices": [
+    "じゅんばんを まもる",
+    "じゅんばんを まつ"
+   ],
+   "frequency": "occasion",
+   "weight": 2,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "じゅんばんを まもると、みんなが きもちよく あそべるよ。",
+   "talk": "じゅんばん まてたのは どこ？"
+  },
+  {
+   "id": "K04",
+   "domain": "family",
+   "category": "kindness",
+   "subcategory": "わけっこ",
+   "emoji": "🍪",
+   "choices": [
+    "おもちゃを かす",
+    "おやつを わける"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "わけっこすると、ひとりより たのしいね。",
+   "talk": "なにを わけっこ した？"
+  },
+  {
+   "id": "K05",
+   "domain": "family",
+   "category": "kindness",
+   "subcategory": "あいさつ",
+   "emoji": "👋",
+   "choices": [
+    "「おはよう」「いってきます」を いう"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "あいさつで、きょうも いい 1にちの はじまり。",
+   "talk": "きょう さいしょに あいさつ したのは だれ？"
+  },
+  {
+   "id": "K06",
+   "domain": "family",
+   "category": "kindness",
+   "subcategory": "だいじょうぶ？",
+   "emoji": "💗",
+   "choices": [
+    "こまっている ひとに こえを かける"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 5,
+   "ageMax": 6,
+   "withParent": true,
+   "kid": "こまっている ひとに「だいじょうぶ？」。やさしい きもちが つたわるよ。",
+   "talk": "どんな ときに「だいじょうぶ？」って いう？"
+  },
+  {
+   "id": "X01",
+   "domain": "family",
+   "category": "help",
+   "subcategory": "じぶんでできた",
+   "emoji": "⭐",
+   "choices": [
+    "ひとりで はみがき",
+    "じぶんで きがえ",
+    "おかたづけ",
+    "くつを そろえる"
+   ],
+   "frequency": "daily",
+   "weight": 1,
+   "ageMin": 3,
+   "ageMax": 6,
+   "withParent": false,
+   "kid": "じぶんで できる ことが ふえると、かぞくの みんなも たすかるよ。",
+   "talk": "きょう じぶんで できた ことは なに？"
+  }
+ ],
+ "characters": [
+  {
+   "id": "c_A01",
+   "actionId": "A01",
+   "domain": "eat",
+   "name": "ペロリン",
+   "description": "のこさず たべると にっこり。おさらの うえが だいすき。",
+   "shape": "round",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_A02",
+   "actionId": "A02",
+   "domain": "eat",
+   "name": "シュンタ",
+   "description": "きせつが かわると いろが かわる。",
+   "shape": "sprout",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_A03",
+   "actionId": "A03",
+   "domain": "eat",
+   "name": "チョードン",
+   "description": "てんびんみたいに ゆらゆら。ちょうどいいと ぴたっと とまる。",
+   "shape": "wide",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A04",
+   "actionId": "A04",
+   "domain": "eat",
+   "name": "ハシッコ",
+   "description": "はしっこが だいすきな くいしんぼう。",
+   "shape": "star",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_A05",
+   "actionId": "A05",
+   "domain": "eat",
+   "name": "イロドリ",
+   "description": "たべた ものの いろが からだに うつる。",
+   "shape": "round",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A06",
+   "actionId": "A06",
+   "domain": "water_energy",
+   "name": "シズクン",
+   "description": "しずくの からだ。みずを だいじに すると すきとおる。",
+   "shape": "drop",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A07",
+   "actionId": "A07",
+   "domain": "water_energy",
+   "name": "パチリ",
+   "description": "スイッチの おとが だいすき。けすと よぞらに ほしが ふえる。",
+   "shape": "star",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_A08",
+   "actionId": "A08",
+   "domain": "water_energy",
+   "name": "ソヨカ",
+   "description": "かぜと いっしょに ふわふわ。きせつで ふくが かわる。",
+   "shape": "tall",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_A09",
+   "actionId": "A09",
+   "domain": "water_energy",
+   "name": "マッテル",
+   "description": "ずっと おきて まっている ねぼすけ。",
+   "shape": "wide",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_A10",
+   "actionId": "A10",
+   "domain": "water_energy",
+   "name": "ナガレ",
+   "description": "かわの ながれに のって たびを する。",
+   "shape": "drop",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A11",
+   "actionId": "A11",
+   "domain": "things",
+   "name": "ワケルン",
+   "description": "いろんな いろの ポケットを もっている。",
+   "shape": "wide",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A12",
+   "actionId": "A12",
+   "domain": "things",
+   "name": "タビモン",
+   "description": "リュックを しょって モノと いっしょに たびを する。",
+   "shape": "tall",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A13",
+   "actionId": "A13",
+   "domain": "things",
+   "name": "マイボン",
+   "description": "じぶんの すいとうを とても だいじに している。",
+   "shape": "tall",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A14",
+   "actionId": "A14",
+   "domain": "things",
+   "name": "ツツミン",
+   "description": "なんまいも ふくを きている。ぬぐと ちいさい。",
+   "shape": "round",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_A15",
+   "actionId": "A15",
+   "domain": "things",
+   "name": "コノハ",
+   "description": "はっぱの かみを ひらひら させる もりの こ。",
+   "shape": "sprout",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_A16",
+   "actionId": "A16",
+   "domain": "things",
+   "name": "マテール",
+   "description": "すなどけいを だいじに もっている。",
+   "shape": "tall",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A17",
+   "actionId": "A17",
+   "domain": "nature",
+   "name": "ミツケル",
+   "description": "おおきな めで ちいさな いきものを みつける。",
+   "shape": "round",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_A18",
+   "actionId": "A18",
+   "domain": "nature",
+   "name": "スミカ",
+   "description": "あたまの うえに ちいさな にわが ある。",
+   "shape": "sprout",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A19",
+   "actionId": "A19",
+   "domain": "nature",
+   "name": "キセツン",
+   "description": "しゃしんを とるたびに すがたが すこし かわる。",
+   "shape": "star",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_A20",
+   "actionId": "A20",
+   "domain": "nature",
+   "name": "マモリス",
+   "description": "しっぽで ちいさな いきものを まもる。",
+   "shape": "wide",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_A21",
+   "actionId": "A21",
+   "domain": "nature",
+   "name": "ヤクソッコ",
+   "description": "こゆびを たてて やくそくの ポーズ。",
+   "shape": "round",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A22",
+   "actionId": "A22",
+   "domain": "nature",
+   "name": "アメフル",
+   "description": "あめの ひに だけ すがたを みせる。",
+   "shape": "drop",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A23",
+   "actionId": "A23",
+   "domain": "outing",
+   "name": "テクテク",
+   "description": "あしおとが リズムに なる。",
+   "shape": "tall",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_A24",
+   "actionId": "A24",
+   "domain": "outing",
+   "name": "マチカド",
+   "description": "まちの おみせを ぜんぶ しっている。",
+   "shape": "wide",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_A25",
+   "actionId": "A25",
+   "domain": "outing",
+   "name": "ジュンビー",
+   "description": "ポケットが いっぱい。わすれものを しない。",
+   "shape": "round",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A26",
+   "actionId": "A26",
+   "domain": "outing",
+   "name": "ヤマウミ",
+   "description": "せなかに やまと うみの もよう。",
+   "shape": "wide",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_A27",
+   "actionId": "A27",
+   "domain": "protect",
+   "name": "ボウシン",
+   "description": "おおきな ぼうしで ひかげを つくる。",
+   "shape": "round",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A28",
+   "actionId": "A28",
+   "domain": "protect",
+   "name": "モシモン",
+   "description": "ちずを まるめて もっている。",
+   "shape": "tall",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A29",
+   "actionId": "A29",
+   "domain": "protect",
+   "name": "ハマベル",
+   "description": "かいがらの すずを ならして うみを まもる。",
+   "shape": "drop",
+   "favorite": "water"
+  },
+  {
+   "id": "c_A30",
+   "actionId": "A30",
+   "domain": "family",
+   "name": "オシエル",
+   "description": "めがねを くいっと あげて はなしだす。",
+   "shape": "tall",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_A31",
+   "actionId": "A31",
+   "domain": "family",
+   "name": "クイズン",
+   "description": "あたまの はてなマークが ゆれる。",
+   "shape": "star",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_A32",
+   "actionId": "A32",
+   "domain": "family",
+   "name": "アリガトン",
+   "description": "ありがとうを きくと からだが ひかる。",
+   "shape": "round",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_A33",
+   "actionId": "A33",
+   "domain": "family",
+   "name": "ハタリン",
+   "description": "かぞくの はたを たてる。",
+   "shape": "tall",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_A34",
+   "actionId": "A34",
+   "domain": "family",
+   "name": "ワケワケ",
+   "description": "からだを はんぶんこ できる。",
+   "shape": "wide",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_A35",
+   "actionId": "A35",
+   "domain": "family",
+   "name": "ホントカナ",
+   "description": "むしめがねで ことばを じっと みる。",
+   "shape": "star",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A36",
+   "actionId": "A36",
+   "domain": "family",
+   "name": "カゾエル",
+   "description": "ゆびが たくさん あって なんでも かぞえる。",
+   "shape": "star",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_A37",
+   "actionId": "A37",
+   "domain": "family",
+   "name": "ツナガリ",
+   "description": "ながい しっぽで いろんな ものと つながる。",
+   "shape": "tall",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_A38",
+   "actionId": "A38",
+   "domain": "family",
+   "name": "ミドリノ",
+   "description": "ねるまえに そっと あらわれる。",
+   "shape": "sprout",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_H01",
+   "actionId": "H01",
+   "domain": "family",
+   "name": "オサラッコ",
+   "description": "おさらを つみかさねるのが とくい。",
+   "shape": "wide",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_H02",
+   "actionId": "H02",
+   "domain": "family",
+   "name": "フキフキ",
+   "description": "くるくる まわって ぴかぴかに する。",
+   "shape": "round",
+   "favorite": "water"
+  },
+  {
+   "id": "c_H03",
+   "actionId": "H03",
+   "domain": "family",
+   "name": "タタミン",
+   "description": "ふわふわの せんたくものに くるまって ねる。",
+   "shape": "wide",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_H04",
+   "actionId": "H04",
+   "domain": "family",
+   "name": "ソロエル",
+   "description": "2ほんの あしで ぴしっと たつ。",
+   "shape": "tall",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_H05",
+   "actionId": "H05",
+   "domain": "family",
+   "name": "カゴモチ",
+   "description": "かごの なかに すっぽり はいる。",
+   "shape": "round",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_H06",
+   "actionId": "H06",
+   "domain": "family",
+   "name": "ジョウロン",
+   "description": "あたまから ちょっとずつ みずが でる。",
+   "shape": "drop",
+   "favorite": "water"
+  },
+  {
+   "id": "c_K01",
+   "actionId": "K01",
+   "domain": "family",
+   "name": "ニコリ",
+   "description": "ありがとうを きくと ほっぺが ひかる。",
+   "shape": "round",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_K02",
+   "actionId": "K02",
+   "domain": "family",
+   "name": "ナカナオリ",
+   "description": "ふたつに わかれても また くっつく。",
+   "shape": "drop",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_K03",
+   "actionId": "K03",
+   "domain": "family",
+   "name": "マツッチ",
+   "description": "ならんで まつのが だいすき。",
+   "shape": "tall",
+   "favorite": "seed"
+  },
+  {
+   "id": "c_K04",
+   "actionId": "K04",
+   "domain": "family",
+   "name": "ハンブン",
+   "description": "なんでも はんぶんこに する。",
+   "shape": "star",
+   "favorite": "berry"
+  },
+  {
+   "id": "c_K05",
+   "actionId": "K05",
+   "domain": "family",
+   "name": "オハヨン",
+   "description": "あさ いちばんに めを さます。",
+   "shape": "sprout",
+   "favorite": "sun"
+  },
+  {
+   "id": "c_K06",
+   "actionId": "K06",
+   "domain": "family",
+   "name": "ヤサシン",
+   "description": "そっと となりに すわって くれる。",
+   "shape": "drop",
+   "favorite": "leaf"
+  },
+  {
+   "id": "c_X01",
+   "actionId": "X01",
+   "domain": "family",
+   "name": "デキタン",
+   "description": "できた！ と いうと ほしが ひとつ ふえる。",
+   "shape": "star",
+   "favorite": "sun"
+  }
+ ],
+ "gifts": [
+  {
+   "id": "berry",
+   "emoji": "🍓",
+   "name": "きのみ"
+  },
+  {
+   "id": "leaf",
+   "emoji": "🍃",
+   "name": "はっぱ"
+  },
+  {
+   "id": "water",
+   "emoji": "💧",
+   "name": "おみず"
+  },
+  {
+   "id": "sun",
+   "emoji": "☀️",
+   "name": "ひなたぼっこ"
+  },
+  {
+   "id": "seed",
+   "emoji": "🌰",
+   "name": "たね"
+  }
+ ]
+}

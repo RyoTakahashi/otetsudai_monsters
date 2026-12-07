@@ -1,0 +1,14 @@
+{
+    "name": "Otetsudai.Editor",
+    "rootNamespace": "Otetsudai.EditorTools",
+    "references": ["Otetsudai.Core", "Otetsudai.Village"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,330 @@
+using System.Collections.Generic;
+using Otetsudai.Core;
+using UnityEngine;
+
+namespace Otetsudai.Village
+{
+    /// <summary>
+    /// むら（箱庭）を組み立てる。7つの場所は領域の順（Rules.PlaceNames と同じ順）。
+    /// 仮の絵：プリミティブの組み合わせ。あとで場所ごとのモデル（glTF／FBX）に差し替える。
+    /// </summary>
+    public class WorldBuilder : MonoBehaviour
+    {
+        public const float VillageRadius = 25f;
+
+        /// <summary>場所の中心（領域の順：たべる, みず・でんき, ごみ・モノ, いきもの, でかける, まもる, かぞく・まち）</summary>
+        public static readonly Vector3[] PlaceCenters =
+        {
+            new Vector3(-14f, 0f, 8f),   // はたけ
+            new Vector3(14f, 0f, 8f),    // いずみと かざぐるま
+            new Vector3(-16f, 0f, -6f),  // なおしや
+            new Vector3(0f, 0f, 17f),    // もり
+            new Vector3(15f, 0f, -8f),   // みち と バスてい
+            new Vector3(-6f, 0f, -16f),  // みはりだい
+            new Vector3(0f, 0f, 0f),     // ひろば
+        };
+
+        public Transform BoardTransform { get; private set; }
+        public readonly List<NightLamp> Lamps = new List<NightLamp>();
+
+        public void Build()
+        {
+            BuildGround();
+            for (int i = 0; i < PlaceCenters.Length - 1; i++) BuildPath(PlaceCenters[Rules.PlazaIndex], PlaceCenters[i]);
+            BuildField(PlaceCenters[0]);
+            BuildSpring(PlaceCenters[1]);
+            BuildWorkshop(PlaceCenters[2]);
+            BuildForest(PlaceCenters[3]);
+            BuildBusStop(PlaceCenters[4]);
+            BuildTower(PlaceCenters[5]);
+            BuildPlaza(PlaceCenters[6]);
+            BuildBorder();
+        }
+
+        /// <summary>いちばん近い場所（範囲内なら番号、外なら -1）</summary>
+        public static int PlaceAt(Vector3 p, float radius = 6f)
+        {
+            int best = -1;
+            float bestD = radius;
+            for (int i = 0; i < PlaceCenters.Length; i++)
+            {
+                float d = Vector3.Distance(new Vector3(p.x, 0f, p.z), PlaceCenters[i]);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
+        // ---------- 地面 ----------
+
+        void BuildGround()
+        {
+            // 曲げがなめらかに見えるよう、細かい格子のメッシュにする
+            const int n = 110;
+            const float size = 110f;
+            var verts = new Vector3[(n + 1) * (n + 1)];
+            var tris = new int[n * n * 6];
+            for (int z = 0; z <= n; z++)
+                for (int x = 0; x <= n; x++)
+                    verts[z * (n + 1) + x] = new Vector3(-size / 2 + size * x / n, 0f, -size / 2 + size * z / n);
+            int t = 0;
+            for (int z = 0; z < n; z++)
+                for (int x = 0; x < n; x++)
+                {
+                    int i = z * (n + 1) + x;
+                    tris[t++] = i; tris[t++] = i + n + 1; tris[t++] = i + 1;
+                    tris[t++] = i + 1; tris[t++] = i + n + 1; tris[t++] = i + n + 2;
+                }
+            var mesh = new Mesh { name = "ground", vertices = verts, triangles = tris };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject("Ground");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Look.Mat(Look.Grass);
+            mr.receiveShadows = true;
+
+            // 草のまだら（少し濃い円）
+            for (int i = 0; i < 26; i++)
+            {
+                float a = i * 2.39996f;
+                float r = 4f + (i * 7.3f) % 22f;
+                var p = new Vector3(Mathf.Cos(a) * r, 0.01f, Mathf.Sin(a) * r);
+                Look.Prim(PrimitiveType.Cylinder, transform, p, new Vector3(2.4f, 0.005f, 1.8f), Look.GrassDark, a * 40f);
+            }
+        }
+
+        void BuildPath(Vector3 from, Vector3 to)
+        {
+            var dir = to - from;
+            var mid = from + dir * 0.5f;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            Look.Prim(PrimitiveType.Cube, transform, mid + Vector3.up * 0.015f, new Vector3(2.2f, 0.02f, dir.magnitude), Look.Dirt, yaw);
+        }
+
+        static void Block(GameObject go, Vector3 size, Vector3 center = default)
+        {
+            var box = go.AddComponent<BoxCollider>();
+            box.size = size;
+            box.center = center;
+        }
+
+        // ---------- 7つの場所 ----------
+
+        void BuildField(Vector3 c)
+        {
+            var g = Look.Group("はたけ", transform, c).transform;
+            for (int row = 0; row < 3; row++)
+                for (int col = 0; col < 2; col++)
+                {
+                    var p = new Vector3(-2.2f + col * 4.4f, 0.12f, -2.6f + row * 2.6f);
+                    Look.Prim(PrimitiveType.Cube, g, p, new Vector3(3.6f, 0.24f, 1.6f), Look.Soil);
+                    for (int k = 0; k < 4; k++)
+                        Look.Prim(PrimitiveType.Sphere, g, p + new Vector3(-1.2f + k * 0.8f, 0.3f, 0f), Vector3.one * 0.45f, k % 2 == 0 ? Look.LeafLight : Look.Leaf);
+                }
+            // かかし（仮）
+            var s = Look.Group("かかし", g, new Vector3(0f, 0f, 3.6f)).transform;
+            Look.Prim(PrimitiveType.Cylinder, s, new Vector3(0f, 0.8f, 0f), new Vector3(0.12f, 0.8f, 0.12f), Look.WoodDark);
+            Look.Prim(PrimitiveType.Cube, s, new Vector3(0f, 1.2f, 0f), new Vector3(1.4f, 0.12f, 0.12f), Look.WoodDark);
+            Look.Prim(PrimitiveType.Sphere, s, new Vector3(0f, 1.75f, 0f), Vector3.one * 0.5f, new Color(0.95f, 0.85f, 0.55f));
+            Look.Prim(PrimitiveType.Cylinder, s, new Vector3(0f, 2.0f, 0f), new Vector3(0.8f, 0.05f, 0.8f), new Color(0.9f, 0.75f, 0.35f));
+        }
+
+        void BuildSpring(Vector3 c)
+        {
+            var g = Look.Group("いずみ", transform, c).transform;
+            Look.Prim(PrimitiveType.Cylinder, g, new Vector3(-1.5f, 0.03f, 0f), new Vector3(6.5f, 0.03f, 5f), Look.Stone);
+            Look.Prim(PrimitiveType.Cylinder, g, new Vector3(-1.5f, 0.05f, 0f), new Vector3(5.6f, 0.03f, 4.2f), Look.Water);
+            // かざぐるま
+            var mill = Look.Group("かざぐるま", g, new Vector3(3.2f, 0f, 1.5f)).transform;
+            var tower = Look.Prim(PrimitiveType.Cylinder, mill, new Vector3(0f, 2f, 0f), new Vector3(1.2f, 2f, 1.2f), Look.Wall);
+            Look.Prim(PrimitiveType.Cylinder, mill, new Vector3(0f, 4.3f, 0f), new Vector3(1.5f, 0.3f, 1.5f), Look.Roof);
+            Block(mill.gameObject, new Vector3(1.4f, 4f, 1.4f), new Vector3(0f, 2f, 0f));
+            var hub = Look.Group("はね", mill, new Vector3(0f, 3.4f, -0.7f)).transform;
+            Look.Prim(PrimitiveType.Sphere, hub, Vector3.zero, Vector3.one * 0.35f, Look.WoodDark);
+            for (int i = 0; i < 4; i++)
+            {
+                var blade = Look.Group("blade", hub, Vector3.zero).transform;
+                blade.localRotation = Quaternion.Euler(0f, 0f, i * 90f);
+                Look.Prim(PrimitiveType.Cube, blade, new Vector3(0f, 1.1f, 0f), new Vector3(0.45f, 1.8f, 0.06f), Color.white);
+            }
+            hub.gameObject.AddComponent<Spinner>().degreesPerSecond = new Vector3(0f, 0f, 40f);
+            _ = tower;
+        }
+
+        void BuildWorkshop(Vector3 c)
+        {
+            var g = Look.Group("なおしや", transform, c, 20f).transform;
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(0f, 1.3f, 0f), new Vector3(4.5f, 2.6f, 3.6f), Look.Wall);
+            var roof = Look.Prim(PrimitiveType.Cube, g, new Vector3(0f, 2.9f, 0f), new Vector3(3.4f, 3.4f, 4.0f), Look.Roof);
+            roof.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            roof.transform.localScale = new Vector3(3.3f, 3.3f, 4.0f);
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(0f, 0.8f, -1.81f), new Vector3(1.1f, 1.6f, 0.05f), Look.WoodDark);
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(1.4f, 1.6f, -1.81f), new Vector3(0.8f, 0.7f, 0.05f), new Color(0.55f, 0.78f, 0.95f));
+            // しごとだい
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(-0.8f, 0.45f, -3.2f), new Vector3(2.2f, 0.12f, 1.0f), Look.Wood);
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(-1.7f, 0.2f, -3.2f), new Vector3(0.15f, 0.4f, 0.8f), Look.WoodDark);
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(0.1f, 0.2f, -3.2f), new Vector3(0.15f, 0.4f, 0.8f), Look.WoodDark);
+            Block(g.gameObject, new Vector3(4.6f, 3f, 3.7f), new Vector3(0f, 1.5f, 0f));
+            var window = Look.Prim(PrimitiveType.Cube, g, new Vector3(-1.4f, 1.6f, -1.82f), new Vector3(0.8f, 0.7f, 0.05f), Look.Lamp);
+            Lamps.Add(NightLamp.Attach(window, null));
+        }
+
+        void BuildForest(Vector3 c)
+        {
+            var g = Look.Group("もり", transform, c).transform;
+            var spots = new[] { new Vector3(-4f, 0f, 1f), new Vector3(-1.5f, 0f, 3.5f), new Vector3(2f, 0f, 2.8f), new Vector3(4.5f, 0f, 0.5f), new Vector3(-3f, 0f, -2.5f), new Vector3(3.5f, 0f, -2.8f) };
+            for (int i = 0; i < spots.Length; i++) Tree(g, spots[i], 0.9f + (i % 3) * 0.2f, i % 2 == 0);
+            // きのこ
+            Look.Prim(PrimitiveType.Cylinder, g, new Vector3(0.6f, 0.15f, -0.5f), new Vector3(0.12f, 0.15f, 0.12f), Look.Wall);
+            Look.Prim(PrimitiveType.Sphere, g, new Vector3(0.6f, 0.32f, -0.5f), new Vector3(0.4f, 0.22f, 0.4f), Look.Roof);
+        }
+
+        void Tree(Transform parent, Vector3 p, float size, bool round)
+        {
+            var t = Look.Group("き", parent, p).transform;
+            Look.Prim(PrimitiveType.Cylinder, t, new Vector3(0f, 0.8f * size, 0f), new Vector3(0.35f, 0.8f, 0.35f) * size, Look.Wood);
+            if (round)
+            {
+                Look.Prim(PrimitiveType.Sphere, t, new Vector3(0f, 2.2f * size, 0f), Vector3.one * 2.1f * size, Look.Leaf);
+                Look.Prim(PrimitiveType.Sphere, t, new Vector3(0.4f, 2.7f * size, -0.3f), Vector3.one * 1.3f * size, Look.LeafLight);
+            }
+            else
+            {
+                Look.Prim(PrimitiveType.Sphere, t, new Vector3(0f, 2.0f * size, 0f), new Vector3(1.8f, 1.4f, 1.8f) * size, Look.Leaf);
+                Look.Prim(PrimitiveType.Sphere, t, new Vector3(0f, 2.9f * size, 0f), new Vector3(1.2f, 1.1f, 1.2f) * size, Look.LeafLight);
+            }
+            var cap = t.gameObject.AddComponent<CapsuleCollider>();
+            cap.radius = 0.35f * size;
+            cap.height = 2f;
+            cap.center = new Vector3(0f, 1f, 0f);
+        }
+
+        void BuildBusStop(Vector3 c)
+        {
+            var g = Look.Group("バスてい", transform, c, -30f).transform;
+            Look.Prim(PrimitiveType.Cylinder, g, new Vector3(-1.8f, 1.1f, 0f), new Vector3(0.12f, 1.1f, 0.12f), Look.Stone);
+            Look.Prim(PrimitiveType.Cylinder, g, new Vector3(-1.8f, 2.3f, 0f), new Vector3(0.8f, 0.06f, 0.8f), new Color(0.35f, 0.6f, 0.9f));
+            // こや
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(1f, 1.2f, 0.8f), new Vector3(3f, 0.12f, 1.6f), Look.Roof);
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(1f, 0.6f, 1.5f), new Vector3(3f, 1.2f, 0.12f), Look.Wood);
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(1f, 0.35f, 1.1f), new Vector3(2.4f, 0.1f, 0.6f), Look.WoodDark);
+            Block(g.gameObject, new Vector3(3f, 1.3f, 0.4f), new Vector3(1f, 0.6f, 1.5f));
+            // まちへつづく道
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(0f, 0.014f, -4f), new Vector3(3f, 0.02f, 8f), Look.Dirt);
+        }
+
+        void BuildTower(Vector3 c)
+        {
+            var g = Look.Group("みはりだい", transform, c).transform;
+            for (int i = 0; i < 4; i++)
+            {
+                var p = new Vector3(i % 2 == 0 ? -1f : 1f, 1.5f, i < 2 ? -1f : 1f);
+                Look.Prim(PrimitiveType.Cube, g, p, new Vector3(0.22f, 3f, 0.22f), Look.WoodDark);
+            }
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(0f, 3.05f, 0f), new Vector3(2.6f, 0.18f, 2.6f), Look.Wood);
+            var roof = Look.Prim(PrimitiveType.Cylinder, g, new Vector3(0f, 4.5f, 0f), new Vector3(2.4f, 0.25f, 2.4f), Look.Roof);
+            _ = roof;
+            for (int i = 0; i < 4; i++)
+            {
+                var p = new Vector3(i % 2 == 0 ? -1f : 1f, 3.8f, i < 2 ? -1f : 1f);
+                Look.Prim(PrimitiveType.Cube, g, p, new Vector3(0.12f, 1.3f, 0.12f), Look.WoodDark);
+            }
+            var lamp = Look.Prim(PrimitiveType.Sphere, g, new Vector3(0f, 3.6f, 0f), Vector3.one * 0.6f, Look.Lamp);
+            var light = new GameObject("灯り").AddComponent<Light>();
+            light.transform.SetParent(g, false);
+            light.transform.localPosition = new Vector3(0f, 3.6f, 0f);
+            light.type = LightType.Point;
+            light.range = 12f;
+            light.color = Look.Lamp;
+            Lamps.Add(NightLamp.Attach(lamp, light));
+            Block(g.gameObject, new Vector3(2.4f, 3f, 2.4f), new Vector3(0f, 1.5f, 0f));
+        }
+
+        void BuildPlaza(Vector3 c)
+        {
+            var g = Look.Group("ひろば", transform, c).transform;
+            Look.Prim(PrimitiveType.Cylinder, g, new Vector3(0f, 0.02f, 0f), new Vector3(9f, 0.02f, 9f), Look.Dirt);
+            // けいじばん（きょうのおねがい）
+            var b = Look.Group("けいじばん", g, new Vector3(3.2f, 0f, 2.4f), -35f).transform;
+            Look.Prim(PrimitiveType.Cube, b, new Vector3(-0.9f, 0.8f, 0f), new Vector3(0.15f, 1.6f, 0.15f), Look.WoodDark);
+            Look.Prim(PrimitiveType.Cube, b, new Vector3(0.9f, 0.8f, 0f), new Vector3(0.15f, 1.6f, 0.15f), Look.WoodDark);
+            Look.Prim(PrimitiveType.Cube, b, new Vector3(0f, 1.3f, 0f), new Vector3(2.2f, 1.2f, 0.1f), Look.Wood);
+            for (int i = 0; i < Rules.DailyRequestCount; i++)
+                Look.Prim(PrimitiveType.Cube, b, new Vector3(-0.8f + i * 0.4f, 1.3f + (i % 2) * 0.2f, -0.06f), new Vector3(0.3f, 0.36f, 0.02f), Color.white);
+            Look.Prim(PrimitiveType.Cube, b, new Vector3(0f, 2.05f, 0f), new Vector3(2.5f, 0.12f, 0.5f), Look.Roof);
+            Block(b.gameObject, new Vector3(2.2f, 2f, 0.4f), new Vector3(0f, 1f, 0f));
+            BoardTransform = b;
+            // ベンチと花
+            Look.Prim(PrimitiveType.Cube, g, new Vector3(-3.4f, 0.35f, 2f), new Vector3(1.8f, 0.12f, 0.6f), Look.Wood);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f + 0.2f;
+                var p = new Vector3(Mathf.Cos(a) * 4.6f, 0.2f, Mathf.Sin(a) * 4.6f);
+                Look.Prim(PrimitiveType.Sphere, g, p, Vector3.one * 0.35f, i % 2 == 0 ? new Color(1f, 0.75f, 0.3f) : new Color(1f, 0.55f, 0.7f));
+            }
+            // ひろばの街灯
+            var post = Look.Prim(PrimitiveType.Cylinder, g, new Vector3(-2.5f, 1.2f, -2.5f), new Vector3(0.12f, 1.2f, 0.12f), Look.WoodDark);
+            _ = post;
+            var bulb = Look.Prim(PrimitiveType.Sphere, g, new Vector3(-2.5f, 2.5f, -2.5f), Vector3.one * 0.45f, Look.Lamp);
+            var light = new GameObject("街灯").AddComponent<Light>();
+            light.transform.SetParent(g, false);
+            light.transform.localPosition = new Vector3(-2.5f, 2.5f, -2.5f);
+            light.type = LightType.Point;
+            light.range = 10f;
+            light.color = Look.Lamp;
+            Lamps.Add(NightLamp.Attach(bulb, light));
+        }
+
+        void BuildBorder()
+        {
+            // むらのまわりを木でかこむ（ここから先へは行かない）
+            int count = 46;
+            for (int i = 0; i < count; i++)
+            {
+                float a = i * Mathf.PI * 2f / count;
+                float r = VillageRadius + 3f + (i % 3) * 1.3f;
+                var p = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                if (Vector3.Distance(p, PlaceCenters[4] + new Vector3(0f, 0f, -8f)) < 4f) continue; // バスの道
+                Tree(transform, p, 1f + (i % 4) * 0.15f, i % 2 == 0);
+            }
+        }
+    }
+
+    public class Spinner : MonoBehaviour
+    {
+        public Vector3 degreesPerSecond;
+        void Update() => transform.Rotate(degreesPerSecond * Time.deltaTime, Space.Self);
+    }
+
+    /// <summary>夜にともる灯り</summary>
+    public class NightLamp : MonoBehaviour
+    {
+        Renderer rend;
+        Light lightSource;
+        Material mat;
+
+        public static NightLamp Attach(GameObject go, Light light)
+        {
+            var lamp = go.AddComponent<NightLamp>();
+            lamp.rend = go.GetComponent<Renderer>();
+            lamp.mat = Look.UniqueMat(Look.Lamp);
+            lamp.rend.sharedMaterial = lamp.mat;
+            lamp.lightSource = light;
+            lamp.SetOn(0f);
+            return lamp;
+        }
+
+        /// <summary>0＝昼（消えている）〜1＝夜（ともっている）</summary>
+        public void SetOn(float amount)
+        {
+            mat.SetColor("_Color", Color.Lerp(new Color(0.85f, 0.8f, 0.65f), Look.Lamp, amount));
+            mat.SetColor("_Emission", Look.Lamp * amount * 0.9f);
+            if (lightSource != null)
+            {
+                lightSource.enabled = amount > 0.05f;
+                lightSource.intensity = 1.6f * amount;
+            }
+        }
+    }
+}

@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "export:unity": "vite build --ssr scripts/export-unity-content.ts --outDir node_modules/.export --emptyOutDir --logLevel warn && node node_modules/.export/export-unity-content.js"
   },
   "dependencies": {
     "react": "^19.3.1",

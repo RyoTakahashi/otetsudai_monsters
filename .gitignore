@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# tools/core-tests（dotnet test）の出力
+tools/core-tests/bin/
+tools/core-tests/obj/

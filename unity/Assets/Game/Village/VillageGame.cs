@@ -1,0 +1,356 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Otetsudai.Core;
+using UnityEngine;
+
+namespace Otetsudai.Village
+{
+    /// <summary>
+    /// むらの全体をつなぐ。シーンに何も置かなくても、再生すると自動で作られる（GameBoot）。
+    /// ルールは Otetsudai.Core（Engine）に任せ、ここは見せ方と流れだけを受け持つ。
+    /// </summary>
+    public class VillageGame : MonoBehaviour
+    {
+        public ContentData Content { get; private set; }
+        public GameState State { get; private set; }
+
+        WorldBuilder world;
+        VillageUi ui;
+        Sfx sfx;
+        DayCycle day;
+        CameraRig rig;
+        Camera cam;
+        PlayerController player;
+        GameObject targetMarker;
+        readonly Dictionary<string, ResidentAgent> agents = new Dictionary<string, ResidentAgent>();
+        readonly Dictionary<string, int> agentStage = new Dictionary<string, int>();
+
+        string lastDate;
+        DayPhase lastPhase;
+        int lastPlace = -2;
+        float nextCheck;
+
+        void Awake()
+        {
+            Application.targetFrameRate = 60;
+            var asset = Resources.Load<TextAsset>("content");
+            Content = ContentJson.Parse(asset.text);
+
+            world = new GameObject("World").AddComponent<WorldBuilder>();
+            world.Build();
+
+            cam = Camera.main;
+            if (cam == null)
+            {
+                cam = new GameObject("Main Camera").AddComponent<Camera>();
+                cam.tag = "MainCamera";
+                cam.gameObject.AddComponent<AudioListener>();
+            }
+            cam.fieldOfView = 32f;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 200f;
+            rig = cam.gameObject.AddComponent<CameraRig>();
+            var focus = new GameObject("Focus").transform;
+            rig.Target = focus;
+            rig.Snap();
+
+            var sun = FindSun();
+            QualitySettings.shadowDistance = 45f;
+            day = gameObject.AddComponent<DayCycle>();
+            day.Sun = sun;
+            day.Cam = cam;
+            day.Lamps.AddRange(world.Lamps);
+
+            sfx = gameObject.AddComponent<Sfx>();
+            ui = gameObject.AddComponent<VillageUi>();
+            ui.Build(OpenBoard);
+
+            targetMarker = Look.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(0.9f, 0.01f, 0.9f), new Color(1f, 0.85f, 0.3f));
+            targetMarker.SetActive(false);
+
+            State = SaveStore.Load();
+            if (State == null)
+            {
+                ui.ShowSetup((age, shirt) =>
+                {
+                    State = Engine.NewGame("じぶん", age, DayCycle.Now());
+                    State.Active.avatar.shirt = shirt;
+                    SaveStore.Save(State);
+                    StartVillage();
+                });
+            }
+            else StartVillage();
+        }
+
+        static Light FindSun()
+        {
+            if (RenderSettings.sun != null) return RenderSettings.sun;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) return l;
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.55f;
+            RenderSettings.sun = sun;
+            return sun;
+        }
+
+        void StartVillage()
+        {
+            var go = new GameObject("Player");
+            go.transform.position = new Vector3(0f, 0f, -3f);
+            player = go.AddComponent<PlayerController>();
+            player.Cam = cam;
+            player.Rig = CharacterFactory.BuildAvatar(State.Active.avatar, go.transform);
+            player.IsLocked = () => ui.IsModalOpen;
+            player.IsOverUi = ui.IsOverHud;
+            player.OnTap = OnTap;
+            player.OnStick = ui.ShowStick;
+            player.OnTargetMarker = (p, show) =>
+            {
+                targetMarker.SetActive(show);
+                if (show) targetMarker.transform.position = p + Vector3.up * 0.03f;
+            };
+            rig.Target = go.transform;
+            rig.Snap();
+
+            lastDate = Rules.DateKey(DayCycle.Now());
+            lastPhase = Clock.PhaseOf(DayCycle.Now());
+            SyncResidents(true);
+            RefreshMarks();
+            ui.SetPhase(lastPhase);
+            ui.Toast(GreetingFor(lastPhase), 2.5f);
+        }
+
+        static string GreetingFor(DayPhase p)
+        {
+            switch (p)
+            {
+                case DayPhase.Morning: return "おはよう！";
+                case DayPhase.Day: return "こんにちは！";
+                case DayPhase.Evening: return "ゆうがただよ";
+                default: return "みんな ねてるよ";
+            }
+        }
+
+        void Update()
+        {
+            if (player == null) return;
+            int place = WorldBuilder.PlaceAt(player.transform.position);
+            if (place != lastPlace)
+            {
+                if (place >= 0 && lastPlace != -2) ui.Toast(Rules.PlaceNames[place]);
+                lastPlace = place;
+            }
+            if (Time.unscaledTime < nextCheck) return;
+            nextCheck = Time.unscaledTime + 2f;
+            var now = DayCycle.Now();
+            var phase = Clock.PhaseOf(now);
+            var date = Rules.DateKey(now);
+            if (phase != lastPhase || date != lastDate)
+            {
+                lastPhase = phase;
+                lastDate = date;
+                ui.SetPhase(phase);
+                SyncResidents(false);
+                RefreshMarks();
+            }
+        }
+
+        // ---------- 仲間 ----------
+
+        Color ColorOf(string characterId) => Look.Hex(Content.Domain(Content.Character(characterId).domain).color);
+
+        void SyncResidents(bool teleport)
+        {
+            var parent = world.transform;
+            foreach (var r in State.Active.residents)
+            {
+                if (agents.TryGetValue(r.characterId, out var existing) && agentStage[r.characterId] != r.stage)
+                {
+                    // いきかわり：見た目を作り直す
+                    Destroy(existing.Rig.gameObject);
+                    existing.Rig = CharacterFactory.BuildResident(Content.Character(r.characterId), ColorOf(r.characterId), r.stage, existing.transform);
+                    existing.Rig.Hop();
+                    agentStage[r.characterId] = r.stage;
+                }
+                if (!agents.TryGetValue(r.characterId, out var agent))
+                {
+                    var go = new GameObject("仲間:" + r.characterId);
+                    go.transform.SetParent(parent, false);
+                    agent = go.AddComponent<ResidentAgent>();
+                    agent.CharacterId = r.characterId;
+                    agent.Rig = CharacterFactory.BuildResident(Content.Character(r.characterId), ColorOf(r.characterId), r.stage, go.transform);
+                    agents[r.characterId] = agent;
+                    agentStage[r.characterId] = r.stage;
+                    teleportOne(agent);
+                }
+                var place = Schedule.PlaceFor(Content, r.characterId, lastDate, lastPhase);
+                agent.SetPlace(place, Schedule.IsAsleep(lastPhase), teleport);
+            }
+
+            void teleportOne(ResidentAgent a)
+            {
+                var place = Schedule.PlaceFor(Content, a.CharacterId, lastDate, lastPhase);
+                a.SetPlace(place, Schedule.IsAsleep(lastPhase), true);
+            }
+        }
+
+        void RefreshMarks()
+        {
+            var reqs = Engine.DailyRequests(Content, State.Active, lastDate);
+            var open = new HashSet<string>(reqs.Where(r => !r.done).Select(r => r.requesterId));
+            foreach (var kv in agents) kv.Value.Rig.ShowMark(open.Contains(kv.Key));
+            ui.SetOpenRequests(reqs.Count(r => !r.done));
+        }
+
+        // ---------- さわる ----------
+
+        float PickRadius => 100f * Mathf.Max(1f, Screen.height / 1500f);
+
+        bool OnTap(Vector2 screen)
+        {
+            ResidentAgent best = null;
+            float bestD = PickRadius;
+            foreach (var a in agents.Values)
+            {
+                var sp = cam.WorldToScreenPoint(CurvedWorld.Visual(a.transform.position + Vector3.up * 0.7f));
+                if (sp.z < 0f) continue;
+                float d = Vector2.Distance(screen, sp);
+                if (d < bestD) { bestD = d; best = a; }
+            }
+            if (best != null)
+            {
+                sfx.Tap();
+                var target = best;
+                player.WalkTo(target.transform, () => Talk(target));
+                return true;
+            }
+            var board = world.BoardTransform;
+            var bp = cam.WorldToScreenPoint(CurvedWorld.Visual(board.position + Vector3.up * 1.3f));
+            if (bp.z > 0f && Vector2.Distance(screen, bp) < PickRadius * 1.2f)
+            {
+                sfx.Tap();
+                player.WalkTo(board.position - board.forward * 1.6f, OpenBoard);
+                return true;
+            }
+            return false;
+        }
+
+        void Talk(ResidentAgent agent)
+        {
+            var def = Content.Character(agent.CharacterId);
+            agent.Talking = true;
+            agent.FacePlayer(player.transform.position);
+            player.Face(agent.transform.position);
+            var req = Engine.DailyRequests(Content, State.Active, lastDate).FirstOrDefault(r => r.requesterId == agent.CharacterId && !r.done);
+            var action = req != null ? Content.Action(req.actionId) : null;
+            string line = req != null ? Engine.RequestLine(action) : agent.Asleep ? "むにゃむにゃ… すやすや…" : def.description;
+            if (req != null && agent.Asleep) line = "ねむいけど… " + line;
+            ui.ShowTalk(def.name, ColorOf(def.id), line, req, action,
+                choice => StartStamp(agent, req, action, choice),
+                () => agent.Talking = false);
+        }
+
+        void StartStamp(ResidentAgent agent, DailyRequest req, ActionDef action, int choice)
+        {
+            string label = action.choices.Length > 0 ? action.choices[Mathf.Clamp(choice, 0, action.choices.Length - 1)] : action.subcategory;
+            ui.ShowStamp(action, label, ColorOf(agent.CharacterId), sfx.Tap,
+                () =>
+                {
+                    sfx.Stamp();
+                    Sfx.Buzz();
+                    StartCoroutine(AfterStamp(agent, req, action, choice));
+                },
+                () => agent.Talking = false);
+        }
+
+        IEnumerator AfterStamp(ResidentAgent agent, DailyRequest req, ActionDef action, int choice)
+        {
+            yield return new WaitForSecondsRealtime(0.9f);
+            List<GameEvent> events = null;
+            string error = null;
+            try
+            {
+                events = Engine.Record(Content, State, action.id, choice, req.requesterId, DayCycle.Now());
+            }
+            catch (GameException e)
+            {
+                error = e.Message;
+            }
+            if (error != null)
+            {
+                ui.Close();
+                ui.Toast(error);
+                agent.Talking = false;
+                yield break;
+            }
+            SaveStore.Save(State);
+            sfx.Thanks();
+            agent.Rig.Hop();
+
+            var lines = new List<string>();
+            bool movedIn = false;
+            foreach (var e in events)
+            {
+                var name = Content.Character(e.characterId).name;
+                switch (e.type)
+                {
+                    case GameEvent.Footprint:
+                        lines.Add("あたらしい なかまの あしあと " + new string('●', e.value) + new string('○', Rules.EncounterPoints - e.value));
+                        break;
+                    case GameEvent.MoveIn:
+                        lines.Add(name + "が むらに ひっこして きた！");
+                        movedIn = true;
+                        break;
+                    case GameEvent.Grow:
+                        lines.Add(name + "が すこし おおきく なった！");
+                        break;
+                    case GameEvent.Nakayoshi:
+                        lines.Add(name + "と「" + Rules.NakayoshiNames[e.value] + "」に なった");
+                        break;
+                }
+            }
+            var def = Content.Character(agent.CharacterId);
+            ui.ShowThanks(def.name, ColorOf(def.id), lines, () =>
+            {
+                agent.Talking = false;
+                SyncResidents(false);
+                if (movedIn)
+                {
+                    sfx.MoveIn();
+                    // 引っ越してきた仲間は、分身のそばに来てあいさつ
+                    var newcomer = events.First(e => e.type == GameEvent.MoveIn).characterId;
+                    var a = agents[newcomer];
+                    a.transform.position = player.transform.position + new Vector3(1.8f, 0f, 1.2f);
+                    a.Rig.Hop();
+                }
+                RefreshMarks();
+            });
+        }
+
+        // ---------- けいじばん ----------
+
+        void OpenBoard()
+        {
+            var rows = Engine.DailyRequests(Content, State.Active, lastDate)
+                .Select(r => (r, Content.Action(r.actionId), Content.Character(r.requesterId).name, ColorOf(r.requesterId)))
+                .ToList();
+            ui.ShowBoard(rows, req =>
+            {
+                if (agents.TryGetValue(req.requesterId, out var agent)) player.WalkTo(agent.transform, () => Talk(agent));
+            });
+        }
+    }
+
+    /// <summary>シーンに何も置かなくても、再生したらむらを作る</summary>
+    public static class GameBoot
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (Object.FindAnyObjectByType<VillageGame>() != null) return;
+            new GameObject("Otetsudai").AddComponent<VillageGame>();
+        }
+    }
+}

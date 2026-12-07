@@ -53,6 +53,10 @@ HEADERS = {
     'time': '所要時間の目安',
 }
 
+# 区分（任意の列。無い・空なら サステナ）
+CATEGORY_HEADER = '区分'
+CATEGORIES = {'サステナ': 'sustainability', 'お手伝い': 'help', 'やさしさ': 'kindness'}
+
 
 def fail(msg):
     sys.exit(f'ERROR: {msg}')
@@ -68,6 +72,7 @@ def main():
         if name not in header:
             fail(f'列「{name}」が見つかりません')
         col[key] = header.index(name)
+    cat_col = header.index(CATEGORY_HEADER) if CATEGORY_HEADER in header else None
 
     actions = []
     for r in rows[1:]:
@@ -85,9 +90,13 @@ def main():
         if not m:
             fail(f'{aid}: 対象年齢「{g("age")}」が「3-6」形式ではありません')
         habit = g('habit')
+        cat = (str(r[cat_col]).strip() if cat_col is not None and r[cat_col] else '') or 'サステナ'
+        if cat not in CATEGORIES:
+            fail(f'{aid}: 未知の区分「{cat}」（サステナ／お手伝い／やさしさ）')
         actions.append({
             'id': aid,
             'domain': DOMAINS[domain],
+            'category': CATEGORIES[cat],
             'subcategory': g('subcategory'),
             'theme': g('theme'),
             'habit': habit,
