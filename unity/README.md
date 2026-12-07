@@ -18,6 +18,8 @@
 画面の部品のパッケージ「Unity UI」（com.unity.ugui）が入っていない。
 Window → Package Manager → 左上の「Unity Registry」→「Unity UI」を選んで Install。入ると自動でコンパイルし直され、Safe Mode が終わる。
 
+テスト（`CoreTests.cs`）を Unity の Test Runner で動かすときは、同じ手順で「Test Framework」も入れる。入っていなければテストは読み込まれないだけで、ゲームは動く。
+
 ## 操作（分身）
 
 | 操作 | 動き |
