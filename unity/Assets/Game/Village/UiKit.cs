@@ -93,6 +93,14 @@ namespace Otetsudai.Village
             return rt;
         }
 
+        /// <summary>アンカー（0〜1）の点を中心に置く</summary>
+        public static RectTransform Center(RectTransform rt, Vector2 anchor, Vector2 size, Vector2 offset = default)
+        {
+            Place(rt, anchor, size, offset);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            return rt;
+        }
+
         public static Image Box(string name, Transform parent, Color color, Sprite sprite = null)
         {
             var rt = Rect(name, parent);

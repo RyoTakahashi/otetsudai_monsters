@@ -17,6 +17,7 @@ namespace Otetsudai.Village
 
         float walkPhase;
         float hop;
+        float spin;
         float baseBodyY;
 
         public void Init()
@@ -35,7 +36,9 @@ namespace Otetsudai.Village
             Body.localPosition = new Vector3(0f, baseBodyY + bob + jump - (asleep ? 0.15f : 0f), 0f);
             float squash = asleep ? 0.85f : 1f;
             Body.localScale = new Vector3(1f + breathe, (1f - breathe) * squash, 1f + breathe);
-            Body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(walkPhase) * 6f * speed01);
+            spin = Mathf.MoveTowards(spin, 0f, Time.deltaTime * 1.4f);
+            float yaw = (1f - spin) * 360f * (spin > 0f ? 1f : 0f);
+            Body.localRotation = Quaternion.Euler(0f, yaw, Mathf.Sin(walkPhase) * 6f * speed01);
             if (Eyes != null)
                 foreach (var e in Eyes) e.localScale = new Vector3(e.localScale.x, asleep ? 0.03f : e.localScale.x * 1.4f, e.localScale.z);
             if (Feet != null)
@@ -54,6 +57,13 @@ namespace Otetsudai.Village
 
         /// <summary>うれしいジャンプ</summary>
         public void Hop() => hop = 1f;
+
+        /// <summary>くるっと1回転</summary>
+        public void Spin()
+        {
+            spin = 1f;
+            hop = Mathf.Max(hop, 0.5f);
+        }
 
         public void ShowMark(bool on)
         {

@@ -34,8 +34,9 @@ namespace Otetsudai.Village
             canvas.sortingOrder = 10;
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0.5f;
+            // 横持ち前提。高さを基準にすると、どの端末でも文字とボタンの大きさがそろう
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 1f;
             root = (RectTransform)go.transform;
             EnsureEventSystem();
 
@@ -149,15 +150,15 @@ namespace Otetsudai.Village
             modal = null;
         }
 
-        RectTransform Card(RectTransform parent, float height, Color color)
+        /// <summary>画面の下に出るカード（横持ち：まん中に、幅は決まった大きさ）</summary>
+        RectTransform Card(RectTransform parent, float height, Color color, float width = 1300f)
         {
             var card = UiKit.Box("Card", parent, color);
             var rt = card.rectTransform;
-            rt.anchorMin = new Vector2(0f, 0f);
-            rt.anchorMax = new Vector2(1f, 0f);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.offsetMin = new Vector2(40f, 40f);
-            rt.offsetMax = new Vector2(-40f, 40f + height);
+            rt.sizeDelta = new Vector2(width, height);
+            rt.anchoredPosition = new Vector2(0f, 30f);
             card.gameObject.AddComponent<PopIn>();
             return rt;
         }
@@ -173,36 +174,42 @@ namespace Otetsudai.Village
             return rt;
         }
 
+        /// <summary>行を横に分けたマス（from〜to は 0〜1 の割合）</summary>
+        static RectTransform Cell(RectTransform row, float from, float to, float gap = 12f)
+        {
+            var rt = UiKit.Rect("Cell", row);
+            rt.anchorMin = new Vector2(from, 0f);
+            rt.anchorMax = new Vector2(to, 1f);
+            rt.offsetMin = new Vector2(gap, 0f);
+            rt.offsetMax = new Vector2(-gap, 0f);
+            return rt;
+        }
+
         /// <summary>はじめて：なんさい？ → じぶんの いろ</summary>
         public void ShowSetup(Action<int, int> done)
         {
             var safe = OpenModal(0.25f);
-            var card = Card(safe, 900f, UiKit.Paper);
-            var title = UiKit.Label(Row(card, 50f, 100f), "なんさい？", 64, UiKit.Ink);
-            var ages = Row(card, 190f, 200f);
+            var card = Card(safe, 820f, UiKit.Paper);
+            var title = UiKit.Label(Row(card, 40f, 100f), "なんさい？", 64, UiKit.Ink);
+            var ages = Row(card, 160f, 190f, 60f);
             int chosenAge = 0;
-            var colors = Row(card, 480f, 170f);
-            var start = UiKit.FillButton(Row(card, 700f, 150f, 160f), "はじめる", UiKit.Accent, () => { }, 56);
+            var colorTitle = UiKit.Label(Row(card, 380f, 80f), "じぶんの いろを えらんでね", 48, UiKit.Ink);
+            var colors = Row(card, 470f, 170f, 60f);
+            var start = UiKit.FillButton(Row(card, 670f, 120f, 400f), "はじめる", UiKit.Accent, () => { }, 56);
             start.gameObject.SetActive(false);
-            var colorTitle = UiKit.Label(Row(card, 400f, 80f), "じぶんの いろを えらんでね", 48, UiKit.Ink);
             colorTitle.gameObject.SetActive(false);
             colors.gameObject.SetActive(false);
 
             for (int i = 0; i < 4; i++)
             {
                 int age = 3 + i;
-                var btn = UiKit.Button(ages, age + "さい", new Color(0.45f, 0.7f, 0.95f), () =>
+                UiKit.FillButton(Cell(ages, i / 4f, (i + 1) / 4f), age + "さい", new Color(0.45f, 0.7f, 0.95f), () =>
                 {
                     chosenAge = age;
                     title.text = age + "さい だね！";
                     colorTitle.gameObject.SetActive(true);
                     colors.gameObject.SetActive(true);
-                }, 56);
-                var rt = (RectTransform)btn.transform;
-                rt.anchorMin = new Vector2(i / 4f, 0f);
-                rt.anchorMax = new Vector2((i + 1) / 4f, 1f);
-                rt.offsetMin = new Vector2(10f, 10f);
-                rt.offsetMax = new Vector2(-10f, -10f);
+                }, 60);
             }
             for (int i = 0; i < Look.Shirts.Length; i++)
             {
@@ -224,47 +231,58 @@ namespace Otetsudai.Village
             }
         }
 
-        /// <summary>仲間が話す。おねがいがあれば「やってみる」</summary>
-        public void ShowTalk(string name, Color color, string line, DailyRequest request, ActionDef action, Action<int> accept, Action close)
+        /// <summary>
+        /// 仲間が話す。おねがいがあれば「やってみる」（選択肢があれば2列で並べる）。
+        /// walkTogether があれば「いっしょに あるこう」（仲間が分身についてくる）
+        /// </summary>
+        public void ShowTalk(string name, Color color, string line, DailyRequest request, ActionDef action, Action<int> accept, Action close, Action walkTogether)
         {
             var safe = OpenModal(0.1f);
-            bool hasChoices = action != null && action.choices.Length > 1;
-            float h = request == null ? 420f : hasChoices ? 520f + 130f * action.choices.Length : 600f;
+            int n = request == null ? 0 : action.choices.Length;
+            int gridRows = n > 1 ? (n + 1) / 2 : n;
+            float mainH = n > 1 ? gridRows * 125f : n == 1 ? 140f : 0f;
+            float y = 250f;
+            float h = y + (mainH > 0f ? mainH + 20f : 0f) + 110f + 40f;
             var card = Card(safe, h, UiKit.Paper);
             var tag = UiKit.Box("Name", card, color);
             UiKit.Place(tag.rectTransform, new Vector2(0f, 1f), new Vector2(340f, 90f), new Vector2(40f, 45f));
             UiKit.Label(tag.transform, name, 44, Color.white);
-            UiKit.Label(Row(card, 70f, 200f, 60f), line, 52, UiKit.Ink, TextAnchor.MiddleLeft);
+            UiKit.Label(Row(card, 70f, 160f, 60f), line, 54, UiKit.Ink, TextAnchor.MiddleLeft);
 
-            if (request == null)
+            if (n > 1)
             {
-                UiKit.FillButton(Row(card, 290f, 110f, 260f), "またね", UiKit.Soft, () => { Close(); close(); }, 46, UiKit.Ink);
-                return;
-            }
-            if (hasChoices)
-            {
-                for (int i = 0; i < action.choices.Length; i++)
+                for (int i = 0; i < n; i++)
                 {
                     int k = i;
-                    UiKit.FillButton(Row(card, 290f + i * 130f, 112f, 60f), action.choices[i], UiKit.Accent, () => accept(k), 46);
+                    var row = Row(card, y + (i / 2) * 125f, 112f, 48f);
+                    var cell = n % 2 == 1 && i == n - 1 ? Cell(row, 0.25f, 0.75f) : Cell(row, (i % 2) * 0.5f, (i % 2) * 0.5f + 0.5f);
+                    UiKit.FillButton(cell, action.choices[i], UiKit.Accent, () => accept(k), 46);
                 }
-                UiKit.FillButton(Row(card, 290f + action.choices.Length * 130f + 20f, 100f, 300f), "あとで", UiKit.Soft, () => { Close(); close(); }, 42, UiKit.Ink);
+                y += mainH + 20f;
             }
-            else
+            else if (n == 1)
             {
-                UiKit.FillButton(Row(card, 290f, 150f, 120f), "やってみる！", UiKit.Accent, () => accept(0), 60);
-                UiKit.FillButton(Row(card, 460f, 100f, 300f), "あとで", UiKit.Soft, () => { Close(); close(); }, 42, UiKit.Ink);
+                UiKit.FillButton(Row(card, y, 140f, 260f), "やってみる！", UiKit.Accent, () => accept(0), 62);
+                y += mainH + 20f;
             }
+
+            var bottom = Row(card, y, 100f, 160f);
+            string closeLabel = request == null ? "またね" : "あとで";
+            if (walkTogether != null)
+            {
+                UiKit.FillButton(Cell(bottom, 0f, 0.5f), closeLabel, UiKit.Soft, () => { Close(); close(); }, 44, UiKit.Ink);
+                UiKit.FillButton(Cell(bottom, 0.5f, 1f), "いっしょに あるこう", new Color(0.4f, 0.72f, 0.45f), () => { Close(); walkTogether(); }, 44);
+            }
+            else UiKit.FillButton(Cell(bottom, 0.25f, 0.75f), closeLabel, UiKit.Soft, () => { Close(); close(); }, 44, UiKit.Ink);
         }
 
-        /// <summary>ぎゅっと おす（やったあとに押す）</summary>
+        /// <summary>ぎゅっと おす（やったあとに押す）。横持ち：左に言葉、右にスタンプ</summary>
         public void ShowStamp(ActionDef action, string choice, Color color, Action began, Action stamped, Action cancel)
         {
             var safe = OpenModal(0.55f);
-            var title = UiKit.Label(UiKit.Place(UiKit.Rect("Title", safe), new Vector2(0.5f, 1f), new Vector2(1000f, 160f), new Vector2(0f, -220f)), "できたら ぎゅっと おしてね", 58, Color.white);
-            UiKit.Label(UiKit.Place(UiKit.Rect("Choice", safe), new Vector2(0.5f, 1f), new Vector2(1000f, 120f), new Vector2(0f, -360f)), choice, 50, Color.white);
-
-            var wrap = UiKit.Place(UiKit.Rect("Stamp", safe), new Vector2(0.5f, 0.5f), new Vector2(520f, 520f));
+            var title = UiKit.Label(UiKit.Center(UiKit.Rect("Title", safe), new Vector2(0.3f, 0.5f), new Vector2(820f, 200f), new Vector2(0f, 150f)), "できたら\nぎゅっと おしてね", 60, Color.white);
+            UiKit.Label(UiKit.Center(UiKit.Rect("Choice", safe), new Vector2(0.3f, 0.5f), new Vector2(820f, 140f), new Vector2(0f, -40f)), choice, 50, Color.white);
+            var wrap = UiKit.Center(UiKit.Rect("Stamp", safe), new Vector2(0.7f, 0.5f), new Vector2(560f, 560f));
             var ringBg = UiKit.Box("RingBg", wrap, new Color(1f, 1f, 1f, 0.25f), UiKit.Ring);
             UiKit.Stretch(ringBg.rectTransform);
             var fill = UiKit.Box("RingFill", wrap, color, UiKit.Ring);
@@ -275,8 +293,8 @@ namespace Otetsudai.Village
             fill.fillAmount = 0f;
             fill.raycastTarget = false;
             var btn = UiKit.Box("Button", wrap, color, UiKit.Circle);
-            UiKit.Place(btn.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(380f, 380f));
-            var label = UiKit.Label(btn.transform, "ぎゅっ", 80, Color.white);
+            UiKit.Center(btn.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(410f, 410f));
+            var label = UiKit.Label(btn.transform, "ぎゅっ", 84, Color.white);
             var hold = btn.gameObject.AddComponent<HoldButton>();
             hold.Fill = fill;
             hold.OnBegin = began;
@@ -288,20 +306,21 @@ namespace Otetsudai.Village
                 btn.gameObject.AddComponent<PopIn>();
                 stamped();
             };
-            UiKit.FillButton(UiKit.Place(UiKit.Rect("Back", safe), new Vector2(0.5f, 0f), new Vector2(320f, 110f), new Vector2(0f, 120f)), "もどる", new Color(1f, 1f, 1f, 0.25f), () => { Close(); cancel(); }, 42);
+            var back = UiKit.Center(UiKit.Rect("Back", safe), new Vector2(0.3f, 0f), new Vector2(320f, 110f), new Vector2(0f, 150f));
+            UiKit.FillButton(back, "もどる", new Color(1f, 1f, 1f, 0.25f), () => { Close(); cancel(); }, 42);
         }
 
         /// <summary>ありがとう＋できごと</summary>
         public void ShowThanks(string name, Color color, List<string> lines, Action close)
         {
             var safe = OpenModal(0.15f);
-            var card = Card(safe, 330f + 90f * lines.Count, UiKit.Paper);
+            var card = Card(safe, 330f + 80f * lines.Count, UiKit.Paper);
             var tag = UiKit.Box("Name", card, color);
             UiKit.Place(tag.rectTransform, new Vector2(0f, 1f), new Vector2(340f, 90f), new Vector2(40f, 45f));
             UiKit.Label(tag.transform, name, 44, Color.white);
             UiKit.Label(Row(card, 70f, 110f, 60f), "ありがとう！", 66, UiKit.Ink, TextAnchor.MiddleLeft);
-            for (int i = 0; i < lines.Count; i++) UiKit.Label(Row(card, 190f + i * 90f, 90f, 60f), lines[i], 44, UiKit.Ink, TextAnchor.MiddleLeft);
-            UiKit.FillButton(Row(card, 200f + lines.Count * 90f, 110f, 280f), "うん！", UiKit.Accent, () => { Close(); close(); }, 50);
+            for (int i = 0; i < lines.Count; i++) UiKit.Label(Row(card, 185f + i * 80f, 80f, 60f), lines[i], 44, UiKit.Ink, TextAnchor.MiddleLeft);
+            UiKit.FillButton(Row(card, 195f + lines.Count * 80f, 110f, 420f), "うん！", UiKit.Accent, () => { Close(); close(); }, 50);
         }
 
         /// <summary>けいじばん：きょうのおねがい（5つ）。触ると、その仲間のところへ歩いていく</summary>

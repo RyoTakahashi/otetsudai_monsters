@@ -1,35 +1,75 @@
+using System.Collections.Generic;
 using Otetsudai.Core;
 using UnityEngine;
 
 namespace Otetsudai.Village
 {
     /// <summary>
-    /// むらの仲間。時刻に合わせて場所を移り、その場所のまわりをぶらぶらする。夜は家（自分の領域の場所）で眠る。
-    /// 「どこにいるか」は core の Schedule が決め、ここは歩き方だけを受け持つ。
+    /// むらの仲間。時刻に合わせて場所を移り、その場所のまわりで遊ぶ。夜は家（自分の領域の場所）で眠る。
+    /// 「どこにいるか」は core の Schedule が決め、ここは動き方だけを受け持つ（見た目の動きなのでランダムを使う）。
+    /// ・ぶらぶら歩く／ぴょんと跳ぶ／くるっと回る／となりの仲間のところへ遊びに行く
+    /// ・分身が近づくと、ふり向いて跳ぶ
+    /// ・「いっしょに あるこう」で、しばらく分身についてくる
     /// </summary>
     public class ResidentAgent : MonoBehaviour
     {
+        public static readonly List<ResidentAgent> All = new List<ResidentAgent>();
+        public static Transform Player;
+
+        public const float FollowSeconds = 60f;
+
         public string CharacterId;
         public CharacterRig Rig;
         public bool Asleep;
         public bool Talking;
 
+        public bool IsFollowing => follow != null && Time.time < followUntil;
+
         Vector3 home;
         Vector3 goal;
         float idleUntil;
-        float speed = 1.3f;
         float speedNow;
+        float noticedUntil;
+        Transform follow;
+        float followUntil;
+        Vector3 followOffset;
+
+        const float WalkSpeed = 1.6f;
+        const float RunSpeed = 4.2f;
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
 
         /// <summary>行く場所を決める（場所の中心＋仲間ごとにずらした位置）</summary>
         public void SetPlace(int placeIndex, bool asleep, bool teleport)
         {
             Asleep = asleep;
+            if (asleep) StopFollowing();
             uint h = Rules.Hash(CharacterId);
             float a = (h % 360) * Mathf.Deg2Rad;
             float r = 2.2f + (h / 360 % 20) * 0.1f;
             home = WorldBuilder.PlaceCenters[placeIndex] + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
             goal = home;
             if (teleport) transform.position = home;
+        }
+
+        /// <summary>分身についてくる。左右どちらか後ろに並ぶ</summary>
+        public void StartFollowing(Transform who)
+        {
+            follow = who;
+            followUntil = Time.time + FollowSeconds;
+            int index = 0;
+            foreach (var a in All) if (a != this && a.IsFollowing) index++;
+            float side = index % 2 == 0 ? 1f : -1f;
+            followOffset = new Vector3(side * (0.9f + index / 2 * 0.7f), 0f, 1.2f + index / 2 * 0.9f);
+            Rig.Hop();
+        }
+
+        public void StopFollowing()
+        {
+            if (follow == null) return;
+            follow = null;
+            goal = home;
         }
 
         void Update()
@@ -40,29 +80,103 @@ namespace Otetsudai.Village
                 Rig.Animate(0f, false);
                 return;
             }
+            if (follow != null && Time.time >= followUntil)
+            {
+                // 時間がきたら、手をふって（跳んで）おうちの場所へ帰る
+                StopFollowing();
+                Rig.Hop();
+            }
+
+            float speed = WalkSpeed;
+            if (follow != null)
+            {
+                // 分身の後ろ（分身の向きに合わせる。顔は -z 向き）
+                var back = follow.rotation * followOffset;
+                goal = follow.position + back;
+                float far = (goal - transform.position).magnitude;
+                speed = far > 2.5f ? RunSpeed : Mathf.Lerp(WalkSpeed, RunSpeed, far / 2.5f);
+            }
+
             var d = goal - transform.position;
             d.y = 0f;
-            if (d.magnitude < 0.1f)
+            if (d.magnitude < 0.12f)
             {
-                speedNow = Mathf.MoveTowards(speedNow, 0f, Time.deltaTime * 4f);
-                if (!Asleep && Time.time > idleUntil)
-                {
-                    // その場所のまわりで、ぶらぶら（見た目だけの動きなのでランダムでよい）
-                    var off = Random.insideUnitCircle * 2.2f;
-                    goal = home + new Vector3(off.x, 0f, off.y);
-                    idleUntil = Time.time + Random.Range(3f, 7f);
-                }
+                speedNow = Mathf.MoveTowards(speedNow, 0f, Time.deltaTime * 6f);
+                if (follow != null) FaceToward(follow.position);
+                else if (!Asleep && Time.time > idleUntil) PickIdle();
             }
             else
             {
-                speedNow = Mathf.MoveTowards(speedNow, speed, Time.deltaTime * 3f);
+                speedNow = Mathf.MoveTowards(speedNow, speed, Time.deltaTime * 5f);
                 var step = d.normalized * speedNow * Time.deltaTime;
                 if (step.magnitude > d.magnitude) step = d;
                 transform.position += step;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(-d.normalized), Time.deltaTime * 6f);
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(-d.normalized), Time.deltaTime * 8f);
             }
-            bool sleepingNow = Asleep && d.magnitude < 0.1f;
-            Rig.Animate(speedNow / speed, sleepingNow);
+
+            NoticePlayer();
+            bool sleepingNow = Asleep && d.magnitude < 0.12f;
+            Rig.Animate(Mathf.Clamp01(speedNow / WalkSpeed), sleepingNow);
+        }
+
+        /// <summary>立ち止まったときに、次に何をするか</summary>
+        void PickIdle()
+        {
+            float roll = Random.value;
+            if (roll < 0.5f)
+            {
+                var off = Random.insideUnitCircle * 3.5f;
+                goal = home + new Vector3(off.x, 0f, off.y);
+                idleUntil = Time.time + Random.Range(1.2f, 3.5f);
+            }
+            else if (roll < 0.68f)
+            {
+                Rig.Hop();
+                idleUntil = Time.time + Random.Range(1f, 2.5f);
+            }
+            else if (roll < 0.84f)
+            {
+                Rig.Spin();
+                idleUntil = Time.time + Random.Range(1.2f, 2.5f);
+            }
+            else
+            {
+                // となりの仲間のそばへ遊びに行く（いなければ、その場でぴょん）
+                ResidentAgent friend = null;
+                float best = 14f;
+                foreach (var a in All)
+                {
+                    if (a == this || a.Asleep) continue;
+                    float dist = Vector3.Distance(a.transform.position, transform.position);
+                    if (dist < best) { best = dist; friend = a; }
+                }
+                if (friend != null)
+                {
+                    var side = Random.insideUnitCircle.normalized * 1.3f;
+                    goal = friend.transform.position + new Vector3(side.x, 0f, side.y);
+                }
+                else Rig.Hop();
+                idleUntil = Time.time + Random.Range(2f, 4f);
+            }
+        }
+
+        /// <summary>分身が近くに来たら、ふり向いて「やあ」とぴょん</summary>
+        void NoticePlayer()
+        {
+            if (Player == null || Asleep || follow != null || Time.time < noticedUntil) return;
+            if ((Player.position - transform.position).sqrMagnitude > 2.6f * 2.6f) return;
+            noticedUntil = Time.time + 8f;
+            goal = transform.position;
+            FaceToward(Player.position);
+            Rig.Hop();
+            idleUntil = Time.time + 1.5f;
+        }
+
+        void FaceToward(Vector3 p)
+        {
+            var d = p - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.001f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(-d.normalized), Time.deltaTime * 10f);
         }
 
         public void FacePlayer(Vector3 player)

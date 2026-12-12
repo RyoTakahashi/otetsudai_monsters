@@ -34,6 +34,12 @@ namespace Otetsudai.Village
         void Awake()
         {
             Application.targetFrameRate = 60;
+            // 横持ちで固定（左右どちらに傾けてもよい）
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
             var asset = Resources.Load<TextAsset>("content");
             Content = ContentJson.Parse(asset.text);
 
@@ -113,6 +119,7 @@ namespace Otetsudai.Village
             };
             rig.Target = go.transform;
             rig.Snap();
+            ResidentAgent.Player = go.transform;
 
             lastDate = Rules.DateKey(DayCycle.Now());
             lastPhase = Clock.PhaseOf(DayCycle.Now());
@@ -222,6 +229,7 @@ namespace Otetsudai.Village
             if (best != null)
             {
                 sfx.Tap();
+                best.Rig.Hop();
                 var target = best;
                 player.WalkTo(target.transform, () => Talk(target));
                 return true;
@@ -249,7 +257,14 @@ namespace Otetsudai.Village
             if (req != null && agent.Asleep) line = "ねむいけど… " + line;
             ui.ShowTalk(def.name, ColorOf(def.id), line, req, action,
                 choice => StartStamp(agent, req, action, choice),
-                () => agent.Talking = false);
+                () => agent.Talking = false,
+                agent.Asleep || agent.IsFollowing ? null : (System.Action)(() =>
+                {
+                    agent.Talking = false;
+                    agent.StartFollowing(player.transform);
+                    sfx.Thanks();
+                    ui.Toast(def.name + "が ついてくるよ！");
+                }));
         }
 
         void StartStamp(ResidentAgent agent, DailyRequest req, ActionDef action, int choice)

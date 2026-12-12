@@ -7,8 +7,8 @@ namespace Otetsudai.Village
     {
         public Transform Target;
         public float Pitch = 38f;
-        public float Distance = 17f;
-        public float LookAhead = 2.5f;
+        public float Distance = 15f;
+        public float LookAhead = 1.5f;
 
         Vector3 velocity;
         Vector3 focus;

@@ -20,6 +20,18 @@ namespace Otetsudai.EditorTools
         static OtetsudaiMenu()
         {
             EditorApplication.delayCall += EnsureScene;
+            EditorApplication.delayCall += LandscapeOnly;
+        }
+
+        /// <summary>スマホでは横持ちだけにする（ビルドの設定）</summary>
+        static void LandscapeOnly()
+        {
+            if (PlayerSettings.defaultInterfaceOrientation == UIOrientation.AutoRotation && !PlayerSettings.allowedAutorotateToPortrait) return;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
         }
 
         static void EnsureScene()
