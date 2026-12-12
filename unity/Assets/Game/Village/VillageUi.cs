@@ -130,12 +130,13 @@ namespace Otetsudai.Village
 
         // ---------- 開く画面（モーダル） ----------
 
-        RectTransform OpenModal(float dim = 0.35f)
+        RectTransform OpenModal(float dim = 0.35f, bool closeOnBackground = false)
         {
             Close();
             var bg = UiKit.Box("Modal", root, new Color(0.1f, 0.08f, 0.15f, dim), UiKit.Circle);
             bg.type = Image.Type.Simple;
             bg.sprite = null;
+            if (closeOnBackground) bg.gameObject.AddComponent<Button>().onClick.AddListener(Close);
             modal = UiKit.Stretch(bg.rectTransform);
             var safe = UiKit.Stretch(UiKit.Rect("Safe", modal));
             safe.gameObject.AddComponent<SafeArea>();
@@ -306,31 +307,58 @@ namespace Otetsudai.Village
         /// <summary>けいじばん：きょうのおねがい（5つ）。触ると、その仲間のところへ歩いていく</summary>
         public void ShowBoard(List<(DailyRequest req, ActionDef action, string requester, Color color)> rows, Action<DailyRequest> pick)
         {
-            var safe = OpenModal(0.4f);
+            // 画面の向きや大きさに関係なく収まるよう、高さは割合で決める。まわりの暗いところを触っても閉じる
+            var safe = OpenModal(0.4f, closeOnBackground: true);
             var card = UiKit.Box("Board", safe, new Color(0.96f, 0.88f, 0.72f));
-            UiKit.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(980f, 300f + rows.Count * 190f));
+            var crt = card.rectTransform;
+            crt.anchorMin = new Vector2(0.5f, 0.04f);
+            crt.anchorMax = new Vector2(0.5f, 0.96f);
+            crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(980f, 0f);
             card.gameObject.AddComponent<PopIn>();
-            UiKit.Label(Row(card.rectTransform, 40f, 110f), "きょうの おねがい", 62, UiKit.Ink);
+
+            const float titleH = 0.13f, closeH = 0.12f;
+            UiKit.Label(Band(crt, 0f, titleH, 120f), "きょうの おねがい", 58, UiKit.Ink);
+            var x = UiKit.FillButton(UiKit.Place(UiKit.Rect("X", crt), new Vector2(1f, 1f), new Vector2(100f, 100f), new Vector2(-16f, -16f)), "×", UiKit.Soft, Close, 56, UiKit.Ink);
+            _ = x;
+
+            float rowH = (1f - titleH - closeH) / Mathf.Max(1, rows.Count);
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
-                var row = Row(card.rectTransform, 170f + i * 190f, 170f, 40f);
+                var row = Band(crt, titleH + i * rowH, titleH + (i + 1) * rowH, 30f);
                 var bg = UiKit.Box("Note", row, r.req.done ? new Color(0.85f, 0.95f, 0.85f) : Color.white);
-                UiKit.Stretch(bg.rectTransform);
+                UiKit.Stretch(bg.rectTransform, 6f);
                 var dot = UiKit.Box("Who", bg.transform, r.color, UiKit.Circle);
-                UiKit.Place(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(120f, 120f), new Vector2(26f, 0f));
-                UiKit.Label(dot.transform, r.requester.Substring(0, 1), 56, Color.white);
+                var drt = dot.rectTransform;
+                drt.anchorMin = new Vector2(0f, 0.1f);
+                drt.anchorMax = new Vector2(0f, 0.9f);
+                drt.pivot = new Vector2(0f, 0.5f);
+                drt.anchoredPosition = new Vector2(20f, 0f);
+                drt.sizeDelta = new Vector2(110f, 0f);
+                dot.preserveAspect = true;
+                UiKit.Label(dot.transform, r.requester.Substring(0, 1), 50, Color.white);
                 var text = UiKit.Rect("Text", bg.transform);
                 text.anchorMin = new Vector2(0f, 0f);
                 text.anchorMax = new Vector2(1f, 1f);
-                text.offsetMin = new Vector2(170f, 10f);
-                text.offsetMax = new Vector2(-150f, -10f);
-                UiKit.Label(text, r.requester + "\n" + r.action.subcategory, 44, UiKit.Ink, TextAnchor.MiddleLeft);
+                text.offsetMin = new Vector2(150f, 4f);
+                text.offsetMax = new Vector2(-150f, -4f);
+                var label = UiKit.Label(text, r.requester + "\n" + r.action.subcategory, 42, UiKit.Ink, TextAnchor.MiddleLeft);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 24;
+                label.resizeTextMaxSize = 42;
+                label.verticalOverflow = VerticalWrapMode.Truncate;
                 if (r.req.done)
                 {
                     var stamp = UiKit.Box("Done", bg.transform, new Color(0.9f, 0.35f, 0.3f), UiKit.Ring);
-                    UiKit.Place(stamp.rectTransform, new Vector2(1f, 0.5f), new Vector2(130f, 130f), new Vector2(-16f, 0f));
-                    UiKit.Label(stamp.transform, "できた", 34, new Color(0.9f, 0.35f, 0.3f));
+                    var srt = stamp.rectTransform;
+                    srt.anchorMin = new Vector2(1f, 0.08f);
+                    srt.anchorMax = new Vector2(1f, 0.92f);
+                    srt.pivot = new Vector2(1f, 0.5f);
+                    srt.anchoredPosition = new Vector2(-16f, 0f);
+                    srt.sizeDelta = new Vector2(120f, 0f);
+                    stamp.preserveAspect = true;
+                    UiKit.Label(stamp.transform, "できた", 30, new Color(0.9f, 0.35f, 0.3f));
                 }
                 else
                 {
@@ -340,7 +368,21 @@ namespace Otetsudai.Village
                     b.onClick.AddListener(() => { Close(); pick(req); });
                 }
             }
-            UiKit.FillButton(Row(card.rectTransform, 190f + rows.Count * 190f, 100f, 320f), "とじる", UiKit.Soft, Close, 44, UiKit.Ink);
+            var close = Band(crt, 1f - closeH, 1f, 300f);
+            UiKit.FillButton(close, "とじる", UiKit.Soft, Close, 44, UiKit.Ink);
+            close.offsetMin += new Vector2(0f, 18f);
+            close.offsetMax -= new Vector2(0f, 10f);
+        }
+
+        /// <summary>親の上から top〜bottom（0〜1 の割合）の帯</summary>
+        static RectTransform Band(RectTransform parent, float top, float bottom, float insetX)
+        {
+            var rt = UiKit.Rect("Band", parent);
+            rt.anchorMin = new Vector2(0f, 1f - bottom);
+            rt.anchorMax = new Vector2(1f, 1f - top);
+            rt.offsetMin = new Vector2(insetX, 0f);
+            rt.offsetMax = new Vector2(-insetX, 0f);
+            return rt;
         }
     }
 
