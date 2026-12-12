@@ -344,6 +344,36 @@ namespace Otetsudai.Village
             });
         }
 
+        // ---------- 確認用（エディタのメニューから呼ぶ） ----------
+
+        /// <summary>まだ住んでいない仲間を呼ぶ。perPlace が 0 なら全員、1 なら場所（領域）ごとに1体ずつ</summary>
+        public int DebugInviteResidents(int perPlace)
+        {
+            if (State == null) return 0;
+            var child = State.Active;
+            var date = Rules.DateKey(DayCycle.Now());
+            int added = 0;
+            var counts = new Dictionary<string, int>();
+            foreach (var r in child.residents)
+            {
+                var dom = Content.Character(r.characterId).domain;
+                counts[dom] = counts.TryGetValue(dom, out var n) ? n + 1 : 1;
+            }
+            foreach (var c in Content.characters)
+            {
+                if (child.FindResident(c.id) != null) continue;
+                if (perPlace > 0 && counts.TryGetValue(c.domain, out var n) && n >= perPlace) continue;
+                child.residents.Add(new Resident { characterId = c.id, movedInDate = date });
+                counts[c.domain] = (counts.TryGetValue(c.domain, out var m) ? m : 0) + 1;
+                added++;
+            }
+            SaveStore.Save(State);
+            SyncResidents(true);
+            RefreshMarks();
+            ui.Toast(added + "たいの なかまが きたよ！", 3f);
+            return added;
+        }
+
         // ---------- けいじばん ----------
 
         void OpenBoard()
