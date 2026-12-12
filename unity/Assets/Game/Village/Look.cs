@@ -31,6 +31,23 @@ namespace Otetsudai.Village
             return m;
         }
 
+        static Shader plush;
+
+        /// <summary>ぬいぐるみの素材（起毛のふち明かり・布目）。gloss を上げるとボタンのようなつや</summary>
+        public static Material Plush(Color c, float gloss = 0f, Color emission = default, float rim = 0.5f)
+        {
+            string key = "plush" + ColorUtility.ToHtmlStringRGBA(c) + ColorUtility.ToHtmlStringRGBA(emission) + gloss.ToString("F2") + rim.ToString("F2");
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
+            if (plush == null) plush = Shader.Find("Otetsudai/Plush");
+            m = new Material(plush != null ? plush : Shader) { name = key };
+            m.SetColor("_Color", c);
+            m.SetColor("_Emission", emission);
+            m.SetFloat("_Gloss", gloss);
+            m.SetFloat("_Rim", rim);
+            cache[key] = m;
+            return m;
+        }
+
         /// <summary>光り方を変える素材（夜の灯りなど）は使い回さない</summary>
         public static Material UniqueMat(Color c)
         {
@@ -84,13 +101,20 @@ namespace Otetsudai.Village
         public static readonly Color Cheek = new Color(1.00f, 0.62f, 0.62f);
         public static readonly Color Lamp = new Color(1.00f, 0.86f, 0.45f);
 
-        /// <summary>分身の服の色</summary>
+        // ---- 分身（きせかえ）の色と名前 ----
         public static readonly Color[] Shirts =
         {
-            new Color(0.95f, 0.45f, 0.40f), new Color(0.98f, 0.70f, 0.25f), new Color(0.45f, 0.75f, 0.40f),
-            new Color(0.35f, 0.62f, 0.92f), new Color(0.65f, 0.50f, 0.88f), new Color(0.98f, 0.60f, 0.75f),
+            Hex("#f2736b"), Hex("#f7a541"), Hex("#f5d348"), Hex("#7cc576"),
+            Hex("#5aa9e6"), Hex("#9b84e0"), Hex("#f59bbf"), Hex("#f4f1ea"),
         };
-        public static readonly Color[] Hairs = { new Color(0.25f, 0.18f, 0.14f), new Color(0.55f, 0.35f, 0.20f), new Color(0.12f, 0.12f, 0.14f) };
-        public static readonly Color[] Skins = { new Color(1.00f, 0.87f, 0.74f), new Color(0.93f, 0.76f, 0.60f), new Color(0.75f, 0.55f, 0.40f) };
+        public static readonly Color[] Pants = { Hex("#4f6fa8"), Hex("#6b8f4e"), Hex("#a0714f"), Hex("#e08aa8"), Hex("#58585f"), Hex("#d9c49a") };
+        public static readonly Color[] Shoes = { Hex("#e85d5d"), Hex("#4e7fd6"), Hex("#f2c94c"), Hex("#ffffff"), Hex("#6a4b3a"), Hex("#62b37a") };
+        public static readonly Color[] Hairs = { Hex("#4a3226"), Hex("#8a5a3b"), Hex("#25222a"), Hex("#e7c46a"), Hex("#d9693f"), Hex("#ef8fb6") };
+        public static readonly Color[] Skins = { Hex("#ffe3cc"), Hex("#f6d0b1"), Hex("#e3b08a"), Hex("#c48a64"), Hex("#8d5d42") };
+
+        public static readonly string[] HairStyleNames = { "みじかい", "ながい", "ボブ", "ふたつむすび", "おだんご", "くるくる" };
+        public static readonly string[] OutfitNames = { "Tシャツ", "ワンピース", "オーバーオール" };
+        public static readonly string[] HatNames = { "なし", "キャップ", "リボン", "めがね", "おはな", "ニットぼう" };
+
     }
 }

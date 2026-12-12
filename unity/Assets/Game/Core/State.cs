@@ -25,10 +25,19 @@ namespace Otetsudai.Core
     [Serializable]
     public class AvatarLook
     {
-        /// <summary>服の色（AvatarPalette の番号）</summary>
-        public int shirt;
+        // どれも色や形の一覧（Look.cs）の番号
+        public int hairStyle;
         public int hair;
         public int skin;
+        /// <summary>0 Tシャツ／1 ワンピース／2 オーバーオール</summary>
+        public int outfit;
+        public int shirt;
+        public int pants;
+        public int shoes;
+        /// <summary>0 なし／1 キャップ／2 リボン／3 めがね／4 おはな／5 ニットぼう</summary>
+        public int hat;
+
+        public AvatarLook Clone() => (AvatarLook)MemberwiseClone();
     }
 
     [Serializable]

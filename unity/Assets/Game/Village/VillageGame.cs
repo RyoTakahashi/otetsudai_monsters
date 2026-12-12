@@ -70,7 +70,7 @@ namespace Otetsudai.Village
 
             sfx = gameObject.AddComponent<Sfx>();
             ui = gameObject.AddComponent<VillageUi>();
-            ui.Build(OpenBoard);
+            ui.Build(OpenBoard, () => OpenDressUp(false));
 
             targetMarker = Look.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(0.9f, 0.01f, 0.9f), new Color(1f, 0.85f, 0.3f));
             targetMarker.SetActive(false);
@@ -78,12 +78,13 @@ namespace Otetsudai.Village
             State = SaveStore.Load();
             if (State == null)
             {
-                ui.ShowSetup((age, shirt) =>
+                ui.ShowSetup(age =>
                 {
                     State = Engine.NewGame("じぶん", age, DayCycle.Now());
-                    State.Active.avatar.shirt = shirt;
                     SaveStore.Save(State);
                     StartVillage();
+                    // はじめては、まず じぶんを つくる
+                    OpenDressUp(true);
                 });
             }
             else StartVillage();
@@ -342,6 +343,45 @@ namespace Otetsudai.Village
                 }
                 RefreshMarks();
             });
+        }
+
+        // ---------- きせかえ ----------
+
+        void SetAvatar(AvatarLook look)
+        {
+            if (player.Rig != null) Destroy(player.Rig.gameObject);
+            player.Rig = CharacterFactory.BuildAvatar(look, player.transform);
+        }
+
+        void OpenDressUp(bool firstTime)
+        {
+            if (player == null || ui.IsModalOpen) return;
+            player.Stop();
+            // カメラのほうを向いて、少しななめに
+            player.transform.rotation = Quaternion.Euler(0f, -20f, 0f);
+            rig.CloseUp = true;
+            var before = State.Active.avatar.Clone();
+            void finish()
+            {
+                rig.CloseUp = false;
+                player.Rig.Hop();
+            }
+            ui.ShowDressUp(before, firstTime,
+                look => { SetAvatar(look); player.Rig.Hop(); },
+                look =>
+                {
+                    State.Active.avatar = look;
+                    SaveStore.Save(State);
+                    sfx.Thanks();
+                    finish();
+                    if (firstTime) ui.Toast(GreetingFor(lastPhase), 2.5f);
+                },
+                () =>
+                {
+                    SetAvatar(before);
+                    finish();
+                },
+                sfx.Tap);
         }
 
         // ---------- 確認用（エディタのメニューから呼ぶ） ----------

@@ -25,7 +25,7 @@ namespace Otetsudai.Village
 
         public bool IsModalOpen => modal != null;
 
-        public void Build(Action openBoard)
+        public void Build(Action openBoard, Action openDressUp)
         {
             var go = new GameObject("UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(transform, false);
@@ -56,6 +56,10 @@ namespace Otetsudai.Village
             boardBadge = UiKit.Label(badge.transform, "", 38, Color.white);
             hudHits.Add(boardButton);
             hudHits.Add(chip.rectTransform);
+
+            // きせかえ（けいじばんの下）
+            var d = UiKit.Button(safe, "きせかえ", new Color(0.55f, 0.62f, 0.95f), () => openDressUp(), 40);
+            hudHits.Add(UiKit.Place((RectTransform)d.transform, new Vector2(1f, 1f), new Vector2(280f, 110f), new Vector2(-32f, -162f)));
 
             // おしらせ（場所の名前など）
             var t = UiKit.Box("Toast", safe, new Color(1f, 1f, 1f, 0.9f));
@@ -185,49 +189,160 @@ namespace Otetsudai.Village
             return rt;
         }
 
-        /// <summary>はじめて：なんさい？ → じぶんの いろ</summary>
-        public void ShowSetup(Action<int, int> done)
+        /// <summary>はじめて：なんさい？（このあと、きせかえで じぶんを つくる）</summary>
+        public void ShowSetup(Action<int> done)
         {
             var safe = OpenModal(0.25f);
-            var card = Card(safe, 820f, UiKit.Paper);
-            var title = UiKit.Label(Row(card, 40f, 100f), "なんさい？", 64, UiKit.Ink);
-            var ages = Row(card, 160f, 190f, 60f);
-            int chosenAge = 0;
-            var colorTitle = UiKit.Label(Row(card, 380f, 80f), "じぶんの いろを えらんでね", 48, UiKit.Ink);
-            var colors = Row(card, 470f, 170f, 60f);
-            var start = UiKit.FillButton(Row(card, 670f, 120f, 400f), "はじめる", UiKit.Accent, () => { }, 56);
-            start.gameObject.SetActive(false);
-            colorTitle.gameObject.SetActive(false);
-            colors.gameObject.SetActive(false);
-
+            var card = Card(safe, 460f, UiKit.Paper);
+            UiKit.Label(Row(card, 50f, 110f), "なんさい？", 64, UiKit.Ink);
+            var ages = Row(card, 200f, 200f, 60f);
             for (int i = 0; i < 4; i++)
             {
                 int age = 3 + i;
-                UiKit.FillButton(Cell(ages, i / 4f, (i + 1) / 4f), age + "さい", new Color(0.45f, 0.7f, 0.95f), () =>
-                {
-                    chosenAge = age;
-                    title.text = age + "さい だね！";
-                    colorTitle.gameObject.SetActive(true);
-                    colors.gameObject.SetActive(true);
-                }, 60);
+                UiKit.FillButton(Cell(ages, i / 4f, (i + 1) / 4f), age + "さい", new Color(0.45f, 0.7f, 0.95f), () => { Close(); done(age); }, 60);
             }
-            for (int i = 0; i < Look.Shirts.Length; i++)
+        }
+
+        // ---------- きせかえ ----------
+
+        static readonly string[] DressTabs = { "かみ", "はだ", "ふく", "くつ", "ぼうし" };
+
+        /// <summary>
+        /// じぶんの きせかえ。右に板、左に大きく映った分身。えらぶたびに changed で作り直す。
+        /// 「できた！」で done（はじめての時は「もどる」は出さない）
+        /// </summary>
+        public void ShowDressUp(AvatarLook start, bool firstTime, Action<AvatarLook> changed, Action<AvatarLook> done, Action cancel, Action tick)
+        {
+            var look = start.Clone();
+            var safe = OpenModal(0f);
+            var panel = UiKit.Box("DressUp", safe, UiKit.Paper);
+            var prt = panel.rectTransform;
+            prt.anchorMin = new Vector2(0.5f, 0.03f);
+            prt.anchorMax = new Vector2(0.985f, 0.97f);
+            prt.offsetMin = prt.offsetMax = Vector2.zero;
+            panel.gameObject.AddComponent<PopIn>();
+
+            UiKit.Label(Band(prt, 0.02f, 0.12f, 40f), firstTime ? "じぶんを つくろう！" : "きせかえ", 56, UiKit.Ink);
+            var tabs = Band(prt, 0.13f, 0.24f, 30f);
+            var content = Band(prt, 0.26f, 0.84f, 40f);
+            var bottom = Band(prt, 0.86f, 0.97f, 40f);
+            int tab = 0;
+
+            void Changed()
             {
-                int shirt = i;
-                var sw = UiKit.Box("Swatch", colors, Look.Shirts[i], UiKit.Circle);
-                var rt = sw.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2((i + 0.5f) / Look.Shirts.Length, 0.5f);
-                rt.sizeDelta = new Vector2(140f, 140f);
-                var b = sw.gameObject.AddComponent<Button>();
-                sw.gameObject.AddComponent<PressBounce>();
-                b.onClick.AddListener(() =>
+                tick();
+                changed(look.Clone());
+                Fill();
+            }
+
+            void Fill()
+            {
+                foreach (Transform c in tabs) Destroy(c.gameObject);
+                foreach (Transform c in content) Destroy(c.gameObject);
+                for (int i = 0; i < DressTabs.Length; i++)
                 {
-                    start.gameObject.SetActive(true);
-                    start.onClick.RemoveAllListeners();
-                    start.onClick.AddListener(() => { Close(); done(chosenAge, shirt); });
-                    foreach (Transform c in colors) c.localScale = Vector3.one;
-                    sw.transform.localScale = Vector3.one * 1.2f;
-                });
+                    int k = i;
+                    UiKit.FillButton(Cell(tabs, i / (float)DressTabs.Length, (i + 1) / (float)DressTabs.Length, 8f), DressTabs[i],
+                        i == tab ? new Color(0.55f, 0.62f, 0.95f) : UiKit.Soft, () => { tick(); tab = k; Fill(); }, 38, i == tab ? Color.white : UiKit.Ink);
+                }
+                switch (tab)
+                {
+                    case 0:
+                        Heading(content, 0f, 0.12f, "かたち");
+                        Options(content, 0.13f, 0.53f, Look.HairStyleNames, look.hairStyle, 3, v => { look.hairStyle = v; Changed(); });
+                        Heading(content, 0.58f, 0.7f, "いろ");
+                        Swatches(content, 0.72f, 0.95f, Look.Hairs, look.hair, v => { look.hair = v; Changed(); });
+                        break;
+                    case 1:
+                        Heading(content, 0.15f, 0.3f, "はだの いろ");
+                        Swatches(content, 0.35f, 0.62f, Look.Skins, look.skin, v => { look.skin = v; Changed(); });
+                        break;
+                    case 2:
+                        Heading(content, 0f, 0.1f, "かたち");
+                        Options(content, 0.11f, 0.3f, Look.OutfitNames, look.outfit, 3, v => { look.outfit = v; Changed(); });
+                        Heading(content, 0.34f, 0.44f, look.outfit == 1 ? "ワンピースの いろ" : "うわぎの いろ");
+                        Swatches(content, 0.45f, 0.63f, Look.Shirts, look.shirt, v => { look.shirt = v; Changed(); });
+                        if (look.outfit != 1)
+                        {
+                            Heading(content, 0.68f, 0.78f, look.outfit == 2 ? "オーバーオールの いろ" : "ズボンの いろ");
+                            Swatches(content, 0.79f, 0.97f, Look.Pants, look.pants, v => { look.pants = v; Changed(); });
+                        }
+                        break;
+                    case 3:
+                        Heading(content, 0.15f, 0.3f, "くつの いろ");
+                        Swatches(content, 0.35f, 0.62f, Look.Shoes, look.shoes, v => { look.shoes = v; Changed(); });
+                        break;
+                    default:
+                        Heading(content, 0.05f, 0.18f, "ぼうし・かざり");
+                        Options(content, 0.22f, 0.7f, Look.HatNames, look.hat, 3, v => { look.hat = v; Changed(); });
+                        break;
+                }
+            }
+
+            // おまかせ：ぜんぶ ランダム
+            UiKit.FillButton(Cell(bottom, 0f, firstTime ? 0.45f : 0.3f), "おまかせ", new Color(0.4f, 0.72f, 0.45f), () =>
+            {
+                look.hairStyle = UnityEngine.Random.Range(0, Look.HairStyleNames.Length);
+                look.hair = UnityEngine.Random.Range(0, Look.Hairs.Length);
+                look.skin = UnityEngine.Random.Range(0, Look.Skins.Length);
+                look.outfit = UnityEngine.Random.Range(0, Look.OutfitNames.Length);
+                look.shirt = UnityEngine.Random.Range(0, Look.Shirts.Length);
+                look.pants = UnityEngine.Random.Range(0, Look.Pants.Length);
+                look.shoes = UnityEngine.Random.Range(0, Look.Shoes.Length);
+                look.hat = UnityEngine.Random.Range(0, Look.HatNames.Length);
+                Changed();
+            }, 42);
+            if (!firstTime)
+                UiKit.FillButton(Cell(bottom, 0.3f, 0.6f), "もどる", UiKit.Soft, () => { Close(); cancel(); }, 42, UiKit.Ink);
+            UiKit.FillButton(Cell(bottom, firstTime ? 0.45f : 0.6f, 1f), "できた！", UiKit.Accent, () => { Close(); done(look.Clone()); }, 48);
+            Fill();
+        }
+
+        static void Heading(RectTransform parent, float top, float bottom, string text) =>
+            UiKit.Label(Band(parent, top, bottom, 0f), text, 40, UiKit.Ink, TextAnchor.MiddleLeft);
+
+        /// <summary>ことばの えらぶボタン（perRow こずつ並べる）</summary>
+        static void Options(RectTransform parent, float top, float bottom, string[] names, int selected, int perRow, Action<int> pick)
+        {
+            int rows = (names.Length + perRow - 1) / perRow;
+            float h = (bottom - top) / rows;
+            for (int i = 0; i < names.Length; i++)
+            {
+                int k = i;
+                int r = i / perRow, c = i % perRow;
+                var band = Band(parent, top + r * h, top + (r + 1) * h, 0f);
+                var cell = Cell(band, c / (float)perRow, (c + 1) / (float)perRow, 8f);
+                cell.offsetMin += new Vector2(0f, 6f);
+                cell.offsetMax -= new Vector2(0f, 6f);
+                bool on = i == selected;
+                UiKit.FillButton(cell, names[i], on ? UiKit.Accent : Color.white, () => pick(k), 38, on ? Color.white : UiKit.Ink);
+            }
+        }
+
+        /// <summary>いろの まる（えらんでいる色には わっか）</summary>
+        static void Swatches(RectTransform parent, float top, float bottom, Color[] colors, int selected, Action<int> pick)
+        {
+            var band = Band(parent, top, bottom, 0f);
+            for (int i = 0; i < colors.Length; i++)
+            {
+                int k = i;
+                var cell = Cell(band, i / (float)colors.Length, (i + 1) / (float)colors.Length, 6f);
+                if (i == selected)
+                {
+                    var ring = UiKit.Box("Ring", cell, UiKit.Accent, UiKit.Ring);
+                    UiKit.Stretch(ring.rectTransform);
+                    ring.preserveAspect = true;
+                    ring.raycastTarget = false;
+                }
+                var sw = UiKit.Box("Swatch", cell, colors[i], UiKit.Circle);
+                UiKit.Stretch(sw.rectTransform, 14f);
+                sw.preserveAspect = true;
+                var edge = UiKit.Box("Edge", sw.transform, new Color(0f, 0f, 0f, 0.12f), UiKit.Ring);
+                UiKit.Stretch(edge.rectTransform, -2f);
+                edge.preserveAspect = true;
+                edge.raycastTarget = false;
+                sw.gameObject.AddComponent<Button>().onClick.AddListener(() => pick(k));
+                sw.gameObject.AddComponent<PressBounce>();
             }
         }
 

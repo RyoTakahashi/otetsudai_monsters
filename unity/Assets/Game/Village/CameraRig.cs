@@ -10,8 +10,12 @@ namespace Otetsudai.Village
         public float Distance = 15f;
         public float LookAhead = 1.5f;
 
+        /// <summary>きせかえ中：分身に近づいて、画面の左がわに大きく映す</summary>
+        public bool CloseUp;
+
         Vector3 velocity;
         Vector3 focus;
+        float closeT;
 
         public void Snap()
         {
@@ -29,9 +33,12 @@ namespace Otetsudai.Village
 
         void Place()
         {
-            var rot = Quaternion.Euler(Pitch, 0f, 0f);
-            var lookAt = focus + new Vector3(0f, 0.6f, LookAhead);
-            transform.position = lookAt - rot * Vector3.forward * Distance;
+            closeT = Mathf.MoveTowards(closeT, CloseUp ? 1f : 0f, Time.unscaledDeltaTime * 2.5f);
+            float k = Mathf.SmoothStep(0f, 1f, closeT);
+            var rot = Quaternion.Euler(Mathf.Lerp(Pitch, 10f, k), 0f, 0f);
+            // 近づくときは、見る点を右へずらして分身を左に寄せる（右がわに きせかえの板が出る）
+            var lookAt = focus + new Vector3(Mathf.Lerp(0f, 1.5f, k), Mathf.Lerp(0.6f, 0.95f, k), Mathf.Lerp(LookAhead, 0f, k));
+            transform.position = lookAt - rot * Vector3.forward * Mathf.Lerp(Distance, 7.2f, k);
             transform.rotation = rot;
             CurvedWorld.Apply(focus);
         }
