@@ -350,7 +350,7 @@ namespace Otetsudai.Village
         /// 仲間が話す。おねがいがあれば「やってみる」（選択肢があれば2列で並べる）。
         /// walkTogether があれば「いっしょに あるこう」（仲間が分身についてくる）
         /// </summary>
-        public void ShowTalk(string name, Color color, string line, DailyRequest request, ActionDef action, Action<int> accept, Action close, Action walkTogether)
+        public void ShowTalk(string name, Color color, string line, DailyRequest request, ActionDef action, Action<int> accept, Action close, Action walkTogether, string statLabel = null, string helperLine = null)
         {
             var safe = OpenModal(0.1f);
             int n = request == null ? 0 : action.choices.Length;
@@ -362,7 +362,12 @@ namespace Otetsudai.Village
             var tag = UiKit.Box("Name", card, color);
             UiKit.Place(tag.rectTransform, new Vector2(0f, 1f), new Vector2(340f, 90f), new Vector2(40f, 45f));
             UiKit.Label(tag.transform, name, 44, Color.white);
+            if (request != null) StatChip(card, action.stat, statLabel);
             UiKit.Label(Row(card, 70f, 160f, 60f), line, 54, UiKit.Ink, TextAnchor.MiddleLeft);
+            if (request != null && helperLine != null)
+            {
+                UiKit.Label(Row(card, 200f, 44f, 60f), helperLine, 36, UiKit.Ink, TextAnchor.MiddleLeft);
+            }
 
             if (n > 1)
             {
@@ -389,6 +394,23 @@ namespace Otetsudai.Village
                 UiKit.FillButton(Cell(bottom, 0.5f, 1f), "いっしょに あるこう", new Color(0.4f, 0.72f, 0.45f), () => { Close(); walkTogether(); }, 44);
             }
             else UiKit.FillButton(Cell(bottom, 0.25f, 0.75f), closeLabel, UiKit.Soft, () => { Close(); close(); }, 44, UiKit.Ink);
+        }
+
+        /// <summary>おねがいの色（ステータス）。名札の右に、色の丸と、5さい以上なら名前</summary>
+        void StatChip(RectTransform card, int stat, string label)
+        {
+            var col = Look.StatColor(stat);
+            var chip = UiKit.Box("Stat", card, Color.white);
+            UiKit.Place(chip.rectTransform, new Vector2(0f, 1f), new Vector2(label != null ? 250f : 110f, 90f), new Vector2(400f, 45f));
+            var dot = UiKit.Box("Dot", chip.transform, col, UiKit.Circle);
+            UiKit.Place(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(64f, 64f), new Vector2(22f, 0f));
+            if (label != null)
+            {
+                var t = UiKit.Rect("Text", chip.transform);
+                t.anchorMin = Vector2.zero; t.anchorMax = Vector2.one;
+                t.offsetMin = new Vector2(96f, 0f); t.offsetMax = new Vector2(-10f, 0f);
+                UiKit.Label(t, label, 38, UiKit.Ink, TextAnchor.MiddleLeft);
+            }
         }
 
         /// <summary>ぎゅっと おす（やったあとに押す）。横持ち：左に言葉、右にスタンプ</summary>
@@ -496,6 +518,15 @@ namespace Otetsudai.Village
                 }
                 else
                 {
+                    var sdot = UiKit.Box("Stat", bg.transform, Look.StatColor(r.action.stat), UiKit.Circle);
+                    var sdrt = sdot.rectTransform;
+                    sdrt.anchorMin = new Vector2(1f, 0.3f);
+                    sdrt.anchorMax = new Vector2(1f, 0.7f);
+                    sdrt.pivot = new Vector2(1f, 0.5f);
+                    sdrt.anchoredPosition = new Vector2(-40f, 0f);
+                    sdrt.sizeDelta = new Vector2(60f, 0f);
+                    sdot.preserveAspect = true;
+                    sdot.raycastTarget = false;
                     var b = bg.gameObject.AddComponent<Button>();
                     bg.gameObject.AddComponent<PressBounce>();
                     var req = r.req;

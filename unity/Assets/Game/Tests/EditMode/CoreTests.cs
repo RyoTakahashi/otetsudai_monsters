@@ -29,13 +29,131 @@ namespace Otetsudai.Tests
         static readonly DateTime Day1 = new DateTime(2026, 12, 7, 8, 0, 0);
 
         [Test]
-        public void ContentHasCategoriesAndOneCharacterPerAction()
+        public void ContentHasCategoriesAndOneLeadPerAction()
         {
             Assert.AreEqual(6, content.actions.Count(a => a.category == "help" && a.id.StartsWith("H")));
             Assert.AreEqual(6, content.actions.Count(a => a.category == "kindness"));
-            Assert.AreEqual(content.actions.Length, content.characters.Length);
-            foreach (var a in content.actions) Assert.AreEqual(a.id, content.CharacterForAction(a.id).actionId);
+            Assert.AreEqual(content.actions.Length, content.characters.Count(c => c.IsLead));
+            foreach (var a in content.actions)
+            {
+                var lead = content.CharacterForAction(a.id);
+                Assert.AreEqual(a.id, lead.actionId);
+                Assert.IsTrue(lead.IsLead);
+                Assert.AreEqual(lead.stat, a.stat, "おねがいの色は主役の主ステータス");
+            }
             Assert.AreEqual(7, content.domains.Length);
+        }
+
+        [Test]
+        public void FamilyConditionsPointAtRealThings()
+        {
+            var ids = new System.Collections.Generic.HashSet<string>(content.characters.Select(c => c.id));
+            var actionIds = new System.Collections.Generic.HashSet<string>(content.actions.Select(a => a.id));
+            var seasons = new[] { "spring", "rainy", "summer", "autumn", "winter" };
+            foreach (var c in content.characters.Where(c => !c.IsLead))
+            {
+                Assert.IsFalse(string.IsNullOrEmpty(c.condition), c.id);
+                Assert.That(c.stat, Is.InRange(0, 5));
+                Assert.GreaterOrEqual(content.DomainIndex(c.domain), 0, c.id);
+                foreach (var part in c.condition.Split(';'))
+                {
+                    var bits = part.Split(':');
+                    switch (bits[0])
+                    {
+                        case "resident": foreach (var x in bits[1].Split(',')) Assert.IsTrue(ids.Contains(x), c.id + " " + x); break;
+                        case "nakayoshi": Assert.IsTrue(ids.Contains(bits[1]), c.id); break;
+                        case "season": foreach (var x in bits[1].Split(',')) CollectionAssert.Contains(seasons, x, c.id); break;
+                        case "did": case "count": case "days": Assert.IsTrue(actionIds.Contains(bits[1]), c.id); break;
+                        case "sameday": foreach (var x in bits[1].Split(',')) Assert.IsTrue(actionIds.Contains(x), c.id + " " + x); break;
+                        case "domaincount": Assert.GreaterOrEqual(content.DomainIndex(bits[1]), 0, c.id); break;
+                        case "manual": break;
+                        default: Assert.Fail(c.id + " の条件コード「" + part + "」"); break;
+                    }
+                }
+            }
+        }
+
+        static GameState WithResidents(params string[] ids)
+        {
+            var s = Engine.NewGame("テスト", 6, Day1);
+            foreach (var id in ids) s.Active.residents.Add(new Resident { characterId = id, movedInDate = "2026-12-01" });
+            return s;
+        }
+
+        [Test]
+        public void FriendComesWhenLeadBecomesNakayoshi()
+        {
+            var s = WithResidents("c_A01");
+            s.Active.FindResident("c_A01").affection = Rules.NakayoshiThresholds[1] - 1;
+            var ev = Engine.Record(content, s, "A01", 0, "c_A01", Day1);
+            Assert.IsTrue(ev.Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A01_2"));
+        }
+
+        [Test]
+        public void TroubleComesOnlyInItsSeason()
+        {
+            var cond = content.Character("c_A07_3").condition;
+            StringAssert.Contains("winter", cond);
+            var summer = WithResidents("c_A07");
+            Assert.IsFalse(Engine.Record(content, summer, "A07", 0, "c_A07", new DateTime(2026, 7, 10, 8, 0, 0)).Any(e => e.characterId == "c_A07_3"));
+            var winter = WithResidents("c_A07");
+            Assert.IsTrue(Engine.Record(content, winter, "A07", 0, "c_A07", Day1).Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A07_3"));
+        }
+
+        [Test]
+        public void TroubleWaitsUntilAfterLeadMovesIn()
+        {
+            var s = Engine.NewGame("テスト", 6, Day1);
+            s.Active.footprints.Add(new Footprint { actionId = "A07", points = Rules.EncounterPoints - 1 });
+            var ev = Engine.Record(content, s, "A07", 0, Rules.StarterCharacterId, Day1);
+            Assert.IsTrue(ev.Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A07"));
+            Assert.IsFalse(ev.Any(e => e.characterId == "c_A07_3"), "主役と同じ記録では来ない");
+            Assert.IsTrue(Engine.Record(content, s, "A07", 0, "c_A07", Day1.AddDays(1)).Any(e => e.characterId == "c_A07_3"));
+        }
+
+        [Test]
+        public void LinkComesWhenBothDoneSameDay()
+        {
+            Assert.AreEqual("sameday:A01,A11", content.Character("c_A01_4").condition);
+            var s = Engine.NewGame("テスト", 6, Day1);
+            Assert.IsFalse(Engine.Record(content, s, "A01", 0, Rules.StarterCharacterId, Day1).Any(e => e.characterId == "c_A01_4"));
+            Assert.IsFalse(Engine.Record(content, s, "A11", 0, Rules.StarterCharacterId, Day1.AddDays(1)).Any(e => e.characterId == "c_A01_4"), "別の日はだめ");
+            Assert.IsTrue(Engine.Record(content, s, "A01", 0, Rules.StarterCharacterId, Day1.AddDays(1)).Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A01_4"));
+        }
+
+        [Test]
+        public void ManualConditionsNeverTriggerAlone()
+        {
+            var s = Engine.NewGame("テスト", 6, Day1);
+            Assert.IsFalse(Encounter.Met(content, s.Active, "manual:local", null, Day1));
+            Assert.IsFalse(Encounter.Met(content, s.Active, "", null, Day1));
+            Assert.IsFalse(Encounter.Met(content, s.Active, "steps:3", null, Day1));
+        }
+
+        [Test]
+        public void HelperWithMatchingColorGetsBonusButRecordAlwaysWorks()
+        {
+            var action = content.Action("A01");
+            var match = content.characters.First(c => c.id != "c_A01" && Engine.Matches(c, action));
+            var other = content.characters.First(c => !Engine.Matches(c, action));
+            var s = WithResidents(match.id, other.id);
+            var ev = Engine.Record(content, s, "A01", 0, Rules.StarterCharacterId, Day1, match.id);
+            Assert.IsTrue(ev.Any(e => e.type == GameEvent.Helper && e.characterId == match.id));
+            Assert.AreEqual(Rules.HelperBonus, s.Active.FindResident(match.id).affection);
+            var ev2 = Engine.Record(content, s, "A03", 0, Rules.StarterCharacterId, Day1, other.id);
+            Assert.AreEqual(Engine.Matches(other, content.Action("A03")), ev2.Any(e => e.type == GameEvent.Helper));
+            Assert.IsTrue(ev2.Any(e => e.type == GameEvent.Thanks), "合わなくても記録できる");
+        }
+
+        [Test]
+        public void SeasonsFollowTheJapaneseCalendar()
+        {
+            Assert.AreEqual("winter", Rules.Season(new DateTime(2026, 2, 1)));
+            Assert.AreEqual("spring", Rules.Season(new DateTime(2026, 4, 1)));
+            Assert.AreEqual("rainy", Rules.Season(new DateTime(2026, 6, 15)));
+            Assert.AreEqual("summer", Rules.Season(new DateTime(2026, 8, 1)));
+            Assert.AreEqual("autumn", Rules.Season(new DateTime(2026, 10, 1)));
+            Assert.AreEqual("winter", Rules.Season(new DateTime(2026, 12, 19)));
         }
 
         [Test]

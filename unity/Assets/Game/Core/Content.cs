@@ -33,6 +33,8 @@ namespace Otetsudai.Core
         public bool withParent;
         public string kid;
         public string talk;
+        /// <summary>おねがいに合うステータス（主役の主ステータス。Rules.StatNames の番号）</summary>
+        public int stat;
     }
 
     [Serializable]
@@ -46,6 +48,19 @@ namespace Otetsudai.Core
         /// <summary>round / drop / sprout / tall / wide / star</summary>
         public string shape;
         public string favorite;
+        /// <summary>lead（主役）/ friend（なかよし）/ trouble（こまりごと）/ link（つなぎ）/ secret（ひみつ）</summary>
+        public string role;
+        /// <summary>主・副のステータス（Rules.StatNames の番号）</summary>
+        public int stat;
+        public int stat2;
+        /// <summary>出会いの条件コード（シート「ファミリー骨格」の S 列。書き方は Encounter.cs）</summary>
+        public string condition;
+        /// <summary>図鑑の予告（影絵の一言）</summary>
+        public string hint;
+        /// <summary>こまりごと：助けたあとの一言</summary>
+        public string helped;
+
+        public bool IsLead => string.IsNullOrEmpty(role) || role == "lead";
     }
 
     [Serializable]

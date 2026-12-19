@@ -42,7 +42,7 @@ namespace Otetsudai.Core
             }
 
             Take(pool.Where(a => a.category == "sustainability" && a.frequency == "daily"), "core", 2);
-            var residentActions = new HashSet<string>(child.residents.Select(r => content.Character(r.characterId).actionId));
+            var residentActions = new HashSet<string>(child.residents.Select(r => content.Character(r.characterId).actionId).Where(id => !string.IsNullOrEmpty(id)));
             int before = chosen.Count;
             Take(pool.Where(a => residentActions.Contains(a.id)), "resident", 1);
             if (chosen.Count == before) Take(pool.Where(a => a.category == "sustainability"), "resident", 1);
@@ -79,9 +79,12 @@ namespace Otetsudai.Core
 
         /// <summary>
         /// 「できた」を記録する。頼んだ仲間がなかよくなり育つ。まだ住んでいない仲間なら足あとが増え、そろうと引っ越してくる。
+        /// helperId：「いっしょに あるこう」で連れてきた仲間。おねがいに合う色（ステータス）なら、おまけで なかよし・育ちが増える。
+        /// 合う仲間がいなくても記録はいつもどおり（ステータスで行動を選ばせない。design-v3 8b章）。
+        /// 記録のあと、条件がそろった仲間（なかよし・こまりごと・つなぎ・ひみつ）が引っ越してくる。
         /// state を直接書きかえる（保存は呼び出し側）。
         /// </summary>
-        public static List<GameEvent> Record(ContentData content, GameState state, string actionId, int choice, string requesterId, DateTime now)
+        public static List<GameEvent> Record(ContentData content, GameState state, string actionId, int choice, string requesterId, DateTime now, string helperId = null)
         {
             var child = state.Active;
             var a = content.Action(actionId);
@@ -124,7 +127,35 @@ namespace Otetsudai.Core
                 }
                 else events.Add(new GameEvent(GameEvent.Footprint, ownId, fp.points));
             }
+
+            var helper = helperId != null && helperId != requesterId ? child.FindResident(helperId) : null;
+            if (helper != null && Matches(content.Character(helperId), a))
+            {
+                helper.affection += Rules.HelperBonus;
+                helper.growth += Rules.HelperBonus;
+                events.Add(new GameEvent(GameEvent.Helper, helperId));
+                int stage = StageFor(helper.growth);
+                if (stage > helper.stage)
+                {
+                    helper.stage = stage;
+                    events.Add(new GameEvent(GameEvent.Grow, helperId, stage));
+                }
+            }
+
+            var arrived = new HashSet<string>(events.Where(e => e.type == GameEvent.MoveIn).Select(e => e.characterId));
+            foreach (var c in Encounter.NewlyMet(content, child, actionId, now, arrived))
+            {
+                child.residents.Add(new Resident { characterId = c.id, movedInDate = date });
+                events.Add(new GameEvent(GameEvent.MoveIn, c.id));
+            }
             return events;
+        }
+
+        /// <summary>仲間が、おねがいに合う色（3色のまとまり）を持っているか</summary>
+        public static bool Matches(CharacterDef c, ActionDef a)
+        {
+            int g = Rules.StatGroup(a.stat);
+            return Rules.StatGroup(c.stat) == g || Rules.StatGroup(c.stat2) == g;
         }
 
         public static int StageFor(int growth) => Rules.IkikawariThresholds.Count(t => growth >= t);

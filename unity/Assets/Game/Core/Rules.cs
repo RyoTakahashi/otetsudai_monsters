@@ -28,6 +28,35 @@ namespace Otetsudai.Core
         public static readonly string[] PlaceNames = { "はたけ", "いずみと かざぐるま", "なおしや", "もり", "みち と バスてい", "みはりだい", "ひろば" };
         public const int PlazaIndex = 6;
 
+        /// <summary>ステータス（6つ）。番号はシートの並び</summary>
+        public static readonly string[] StatNames = { "たりる", "めぐる", "まもる", "つながる", "たのしむ", "たしかめる" };
+
+        /// <summary>3〜4歳向けに3色にまとめる：0 みどり（たりる・めぐる）／1 あお（まもる・たしかめる）／2 ももいろ（つながる・たのしむ）</summary>
+        public static int StatGroup(int stat)
+        {
+            switch (stat)
+            {
+                case 0: case 1: return 0;
+                case 2: case 5: return 1;
+                default: return 2;
+            }
+        }
+        public static readonly string[] StatGroupNames = { "みどり", "あお", "ももいろ" };
+
+        /// <summary>おねがいに合う色の仲間を連れていったときのおまけ（なかよし・育ち）</summary>
+        public const int HelperBonus = 1;
+
+        /// <summary>季節（日本の暦）：spring 3〜5月／rainy 6月／summer 7〜8月／autumn 9〜11月／winter 12〜2月</summary>
+        public static string Season(DateTime t)
+        {
+            int m = t.Month;
+            if (m >= 3 && m <= 5) return "spring";
+            if (m == 6) return "rainy";
+            if (m <= 8 && m >= 7) return "summer";
+            if (m >= 9 && m <= 11) return "autumn";
+            return "winter";
+        }
+
         public static string DateKey(DateTime t) => t.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         /// <summary>FNV-1a。日付や ID から決まる並び替えに使う（ランダムは使わない）</summary>

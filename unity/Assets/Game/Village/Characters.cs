@@ -383,6 +383,16 @@ namespace Otetsudai.Village
                     Ball("wing", body, new Vector3((i == 0 ? -1f : 1f) * half.x * 0.6f, 0.1f * size.y, half.z * 0.95f), new Vector3(0.42f, 0.3f, 0.08f) * s, Color.white, new Vector3(0f, (i == 0 ? 30f : -30f), (i == 0 ? 25f : -25f)));
 
             float top = centerY + headTop;
+            if (def.role == "secret")
+            {
+                // ひみつの仲間：頭の上に、ほんのり光る つぶが3つ
+                var glow = Look.Plush(new Color(1f, 0.9f, 0.5f), 0.6f, new Color(1f, 0.85f, 0.4f) * 0.8f, 0f);
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = i * 120f * Mathf.Deg2Rad;
+                    MeshKit.Put("sparkle", MeshKit.Blob(), glow, body, new Vector3(Mathf.Cos(a) * 0.3f * s, headTop + 0.15f * s + i * 0.05f, Mathf.Sin(a) * 0.3f * s), Vector3.one * 0.09f * s);
+                }
+            }
             rig.Mark = BuildMark(root.transform, top + 0.55f);
             rig.Sleep = BuildSleep(root.transform, top + 0.25f);
             rig.Init();

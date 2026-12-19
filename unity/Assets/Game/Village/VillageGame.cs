@@ -256,6 +256,11 @@ namespace Otetsudai.Village
             var action = req != null ? Content.Action(req.actionId) : null;
             string line = req != null ? Engine.RequestLine(action) : agent.Asleep ? "むにゃむにゃ… すやすや…" : def.description;
             if (req != null && agent.Asleep) line = "ねむいけど… " + line;
+            string statLabel = action != null && State.Active.age >= 5 ? Rules.StatNames[action.stat] : null;
+            var helper = action != null ? HelperFor(agent.CharacterId, action) : null;
+            // 合う色の仲間を連れているときだけ言う（合わないときに「たりない」とは言わない）
+            string helperLine = helper != null && Engine.Matches(Content.Character(helper.CharacterId), action)
+                ? Content.Character(helper.CharacterId).name + "も てつだって くれるよ！" : null;
             ui.ShowTalk(def.name, ColorOf(def.id), line, req, action,
                 choice => StartStamp(agent, req, action, choice),
                 () => agent.Talking = false,
@@ -265,7 +270,20 @@ namespace Otetsudai.Village
                     agent.StartFollowing(player.transform);
                     sfx.Thanks();
                     ui.Toast(def.name + "が ついてくるよ！");
-                }));
+                }), statLabel, helperLine);
+        }
+
+        /// <summary>「いっしょに あるこう」でついてきている仲間（頼んだ本人以外）。おねがいに合う色の仲間を優先</summary>
+        ResidentAgent HelperFor(string requesterId, ActionDef action)
+        {
+            ResidentAgent any = null;
+            foreach (var a in agents.Values)
+            {
+                if (!a.IsFollowing || a.CharacterId == requesterId) continue;
+                if (Engine.Matches(Content.Character(a.CharacterId), action)) return a;
+                if (any == null) any = a;
+            }
+            return any;
         }
 
         void StartStamp(ResidentAgent agent, DailyRequest req, ActionDef action, int choice)
@@ -288,7 +306,7 @@ namespace Otetsudai.Village
             string error = null;
             try
             {
-                events = Engine.Record(Content, State, action.id, choice, req.requesterId, DayCycle.Now());
+                events = Engine.Record(Content, State, action.id, choice, req.requesterId, DayCycle.Now(), HelperFor(req.requesterId, action)?.CharacterId);
             }
             catch (GameException e)
             {
@@ -316,8 +334,20 @@ namespace Otetsudai.Village
                         lines.Add("あたらしい なかまの あしあと " + new string('●', e.value) + new string('○', Rules.EncounterPoints - e.value));
                         break;
                     case GameEvent.MoveIn:
-                        lines.Add(name + "が むらに ひっこして きた！");
+                    {
+                        var who = Content.Character(e.characterId);
+                        if (who.role == "trouble")
+                        {
+                            lines.Add(name + "を たすけたよ！ なかまに なった");
+                            if (!string.IsNullOrEmpty(who.helped)) lines.Add(who.helped);
+                        }
+                        else if (who.role == "secret") lines.Add("ひみつの なかま " + name + "が きた！");
+                        else lines.Add(name + "が むらに ひっこして きた！");
                         movedIn = true;
+                        break;
+                    }
+                    case GameEvent.Helper:
+                        lines.Add(name + "も いっしょに よろこんでる！");
                         break;
                     case GameEvent.Grow:
                         lines.Add(name + "が すこし おおきく なった！");
@@ -327,6 +357,11 @@ namespace Otetsudai.Village
                         break;
                 }
             }
+            if (lines.Count > 6)
+            {
+                lines.RemoveRange(5, lines.Count - 5);
+                lines.Add("ほかにも うれしい ことが あったよ！");
+            }
             var def = Content.Character(agent.CharacterId);
             ui.ShowThanks(def.name, ColorOf(def.id), lines, () =>
             {
@@ -335,11 +370,15 @@ namespace Otetsudai.Village
                 if (movedIn)
                 {
                     sfx.MoveIn();
-                    // 引っ越してきた仲間は、分身のそばに来てあいさつ
-                    var newcomer = events.First(e => e.type == GameEvent.MoveIn).characterId;
-                    var a = agents[newcomer];
-                    a.transform.position = player.transform.position + new Vector3(1.8f, 0f, 1.2f);
-                    a.Rig.Hop();
+                    // 引っ越してきた仲間は、分身のそばに来てあいさつ（何体でも、まわりに並ぶ）
+                    int k = 0;
+                    foreach (var e in events.Where(e => e.type == GameEvent.MoveIn))
+                    {
+                        if (!agents.TryGetValue(e.characterId, out var a)) continue;
+                        float ang = (30f + 50f * k++) * Mathf.Deg2Rad;
+                        a.transform.position = player.transform.position + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 2f;
+                        a.Rig.Hop();
+                    }
                 }
                 RefreshMarks();
             });
@@ -405,6 +444,39 @@ namespace Otetsudai.Village
                 if (perPlace > 0 && counts.TryGetValue(c.domain, out var n) && n >= perPlace) continue;
                 child.residents.Add(new Resident { characterId = c.id, movedInDate = date });
                 counts[c.domain] = (counts.TryGetValue(c.domain, out var m) ? m : 0) + 1;
+                added++;
+            }
+            SaveStore.Save(State);
+            SyncResidents(true);
+            RefreshMarks();
+            ui.Toast(added + "たいの なかまが きたよ！", 3f);
+            return added;
+        }
+
+        /// <summary>場所（領域）ごとに1つのファミリー（主役・なかよし・こまりごと・つなぎ）と、ひみつの仲間を全員呼ぶ</summary>
+        public int DebugInviteFamilies()
+        {
+            if (State == null) return 0;
+            var picked = new List<string>();
+            foreach (var d in Content.domains)
+            {
+                var lead = Content.characters.FirstOrDefault(c => c.IsLead && c.domain == d.id && Content.characters.Any(x => x.role == "friend" && x.actionId == c.actionId));
+                if (lead == null) continue;
+                picked.AddRange(Content.characters.Where(c => c.actionId == lead.actionId).Select(c => c.id));
+            }
+            picked.AddRange(Content.characters.Where(c => c.role == "secret").Select(c => c.id));
+            return AddDebugResidents(picked);
+        }
+
+        int AddDebugResidents(IEnumerable<string> ids)
+        {
+            var child = State.Active;
+            var date = Rules.DateKey(DayCycle.Now());
+            int added = 0;
+            foreach (var id in ids)
+            {
+                if (child.FindResident(id) != null) continue;
+                child.residents.Add(new Resident { characterId = id, movedInDate = date });
                 added++;
             }
             SaveStore.Save(State);

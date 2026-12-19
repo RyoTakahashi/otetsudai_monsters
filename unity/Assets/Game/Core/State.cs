@@ -108,6 +108,8 @@ namespace Otetsudai.Core
         public const string MoveIn = "moveIn";
         public const string Grow = "grow";
         public const string Nakayoshi = "nakayoshi";
+        /// <summary>おねがいに合う色の仲間が、いっしょに来てくれた</summary>
+        public const string Helper = "helper";
 
         public string type;
         public string characterId;

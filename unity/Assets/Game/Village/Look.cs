@@ -112,6 +112,10 @@ namespace Otetsudai.Village
         public static readonly Color[] Hairs = { Hex("#4a3226"), Hex("#8a5a3b"), Hex("#25222a"), Hex("#e7c46a"), Hex("#d9693f"), Hex("#ef8fb6") };
         public static readonly Color[] Skins = { Hex("#ffe3cc"), Hex("#f6d0b1"), Hex("#e3b08a"), Hex("#c48a64"), Hex("#8d5d42") };
 
+        /// <summary>ステータスの3色（Rules.StatGroup の順：みどり・あお・ももいろ）</summary>
+        public static readonly Color[] StatGroupColors = { Hex("#7cc47a"), Hex("#6fa8e0"), Hex("#f29bb5") };
+        public static Color StatColor(int stat) => StatGroupColors[Otetsudai.Core.Rules.StatGroup(stat)];
+
         public static readonly string[] HairStyleNames = { "みじかい", "ながい", "ボブ", "ふたつむすび", "おだんご", "くるくる" };
         public static readonly string[] OutfitNames = { "Tシャツ", "ワンピース", "オーバーオール" };
         public static readonly string[] HatNames = { "なし", "キャップ", "リボン", "めがね", "おはな", "ニットぼう" };

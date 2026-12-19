@@ -9,6 +9,7 @@
 シートにない情報（カード文言・出典・SDGs・キャラ名など）は src/core/data/extras.ts で管理する。
 """
 import json
+import zlib
 import re
 import sys
 from pathlib import Path
@@ -18,6 +19,7 @@ import openpyxl
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'content' / 'sustainability_action_list.xlsx'
 OUT = ROOT / 'src' / 'core' / 'data' / 'sheet.generated.ts'
+FAMILIES_OUT = ROOT / 'src' / 'core' / 'data' / 'families.generated.json'
 
 DOMAINS = {
     'たべる': 'eat',
@@ -133,6 +135,83 @@ def main():
         encoding='utf-8',
     )
     print(f'{len(actions)} actions, {len(expert)} expert categories → {OUT.relative_to(ROOT)}')
+    import_families(wb, {a['id'] for a in actions})
+
+
+# ---------- ファミリー骨格（任意のシート） ----------
+
+FAMILY_SHEET = 'ファミリー骨格'
+ROLES = {'主役': 'lead', 'なかよし': 'friend', 'こまりごと': 'trouble', 'つなぎ': 'link', 'ひみつ': 'secret'}
+ROLE_SUFFIX = {'lead': '', 'friend': '_2', 'trouble': '_3', 'link': '_4'}
+STATS = ['たりる', 'めぐる', 'まもる', 'つながる', 'たのしむ', 'たしかめる']
+CODE_KEYS = {'steps', 'nakayoshi', 'resident', 'season', 'did', 'sameday', 'count', 'days', 'domaincount', 'manual'}
+SHAPES = ['round', 'drop', 'sprout', 'tall', 'wide', 'star']
+
+
+def import_families(wb, action_ids):
+    if FAMILY_SHEET not in wb.sheetnames:
+        FAMILIES_OUT.write_text('[]\n', encoding='utf-8')
+        print(f'シート「{FAMILY_SHEET}」がないので、ファミリーは空')
+        return
+    rows = list(wb[FAMILY_SHEET].iter_rows(values_only=True))
+    header = [str(h).strip() if h else '' for h in rows[0]]
+    need = ['キャラID（仮）', '小分類ID', 'ゲーム上の領域', '役割', '仮の名前', 'ひとこと（見た目・性格）', '主ステータス', '副ステータス',
+            '図鑑の予告（影絵の一言）', 'こまりごと：助けたあと（逆転の力）', '条件コード（プログラム用）']
+    for n in need:
+        if n not in header:
+            fail(f'{FAMILY_SHEET}: 列「{n}」が見つかりません')
+    c = {n: header.index(n) for n in need}
+    out = []
+    for r in rows[1:]:
+        g = lambda n: ('' if r[c[n]] is None else str(r[c[n]]).strip())
+        if not g('キャラID（仮）'):
+            continue
+        rid = g('キャラID（仮）')
+        role = ROLES.get(g('役割'))
+        if not role:
+            fail(f'{rid}: 未知の役割「{g("役割")}」')
+        aid = g('小分類ID')
+        if role == 'secret':
+            cid = 'c_' + rid
+            dom_label = re.split(r'[／（]', g('ゲーム上の領域'))[0]
+        else:
+            if aid not in action_ids:
+                fail(f'{rid}: 小分類ID「{aid}」がアクション一覧にありません')
+            cid = 'c_' + aid + ROLE_SUFFIX[role]
+            dom_label = g('ゲーム上の領域')
+        if dom_label not in DOMAINS:
+            fail(f'{rid}: 未知の領域「{dom_label}」')
+        for k in ('主ステータス', '副ステータス'):
+            if g(k) not in STATS:
+                fail(f'{rid}: {k}「{g(k)}」は {"・".join(STATS)} のどれか')
+        code = g('条件コード（プログラム用）')
+        for part in filter(None, code.split(';')):
+            key = part.split(':')[0]
+            if key not in CODE_KEYS:
+                fail(f'{rid}: 条件コード「{part}」の「{key}」がわかりません（ステータスのシートの書き方を参照）')
+        out.append({
+            'id': cid,
+            'actionId': aid if role != 'secret' else '',
+            'domain': DOMAINS[dom_label],
+            'role': role,
+            'name': g('仮の名前'),
+            'description': g('ひとこと（見た目・性格）'),
+            'shape': SHAPES[zlib.crc32(cid.encode()) % len(SHAPES)],
+            'stat': STATS.index(g('主ステータス')),
+            'stat2': STATS.index(g('副ステータス')),
+            'condition': code,
+            'hint': g('図鑑の予告（影絵の一言）'),
+            'helped': g('こまりごと：助けたあと（逆転の力）'),
+        })
+    ids = [x['id'] for x in out]
+    if len(ids) != len(set(ids)):
+        fail(f'{FAMILY_SHEET}: キャラが重複しています')
+    names = [x['name'] for x in out]
+    dup = sorted({n for n in names if names.count(n) > 1})
+    if dup:
+        fail(f'{FAMILY_SHEET}: 名前が重複しています: {"、".join(dup)}')
+    FAMILIES_OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print(f'{len(out)} family characters → {FAMILIES_OUT.relative_to(ROOT)}')
 
 
 if __name__ == '__main__':

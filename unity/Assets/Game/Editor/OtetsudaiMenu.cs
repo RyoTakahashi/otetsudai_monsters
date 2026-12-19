@@ -66,7 +66,9 @@ namespace Otetsudai.EditorTools
         [MenuItem("Otetsudai/時刻/よる（21時）")] static void Night() => SetHour(21f);
         [MenuItem("Otetsudai/時刻/ほんとうの時刻にもどす")] static void Real() => SetHour(-1f);
 
-        static void Invite(int perPlace)
+        static void Invite(int perPlace) => Invite(g => g.DebugInviteResidents(perPlace));
+
+        static void Invite(System.Func<VillageGame, int> invite)
         {
             var game = Application.isPlaying ? Object.FindAnyObjectByType<VillageGame>() : null;
             if (game == null || game.State == null)
@@ -74,12 +76,13 @@ namespace Otetsudai.EditorTools
                 EditorUtility.DisplayDialog("Otetsudai", "▶（再生）して、むらが始まってから選んでください。", "OK");
                 return;
             }
-            int n = game.DebugInviteResidents(perPlace);
+            int n = invite(game);
             Debug.Log(n + " 体の仲間をむらに呼びました（セーブにも残ります。戻すときは「セーブを消す」）");
         }
 
         [MenuItem("Otetsudai/確認用/場所ごとに1体ずつ呼ぶ")] static void InviteSome() => Invite(1);
         [MenuItem("Otetsudai/確認用/仲間を全員呼ぶ")] static void InviteAll() => Invite(0);
+        [MenuItem("Otetsudai/確認用/ファミリーを見る（場所ごとに1家族＋ひみつ）")] static void InviteFamilies() => Invite(g => g.DebugInviteFamilies());
 
         [MenuItem("Otetsudai/セーブを消す（はじめから）")]
         static void ResetSave()
