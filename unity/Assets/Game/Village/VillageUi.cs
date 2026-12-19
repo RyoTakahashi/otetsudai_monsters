@@ -25,7 +25,7 @@ namespace Otetsudai.Village
 
         public bool IsModalOpen => modal != null;
 
-        public void Build(Action openBoard, Action openDressUp)
+        public void Build(Action openBoard, Action openDressUp, Action openBag)
         {
             var go = new GameObject("UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(transform, false);
@@ -60,6 +60,10 @@ namespace Otetsudai.Village
             // きせかえ（けいじばんの下）
             var d = UiKit.Button(safe, "きせかえ", new Color(0.55f, 0.62f, 0.95f), () => openDressUp(), 40);
             hudHits.Add(UiKit.Place((RectTransform)d.transform, new Vector2(1f, 1f), new Vector2(280f, 110f), new Vector2(-32f, -162f)));
+
+            // かばん（きせかえの下）
+            var bag = UiKit.Button(safe, "かばん", new Color(0.85f, 0.62f, 0.4f), () => openBag(), 40);
+            hudHits.Add(UiKit.Place((RectTransform)bag.transform, new Vector2(1f, 1f), new Vector2(280f, 110f), new Vector2(-32f, -292f)));
 
             // おしらせ（場所の名前など）
             var t = UiKit.Box("Toast", safe, new Color(1f, 1f, 1f, 0.9f));
@@ -447,17 +451,109 @@ namespace Otetsudai.Village
             UiKit.FillButton(back, "もどる", new Color(1f, 1f, 1f, 0.25f), () => { Close(); cancel(); }, 42);
         }
 
-        /// <summary>ありがとう＋できごと</summary>
-        public void ShowThanks(string name, Color color, List<string> lines, Action close)
+        /// <summary>なかよしのゲージ（ありがとうの画面で、from から to へ伸びる。0〜1）</summary>
+        public class Gauge
         {
+            public string Name;
+            public Color Color;
+            public float From;
+            public float To;
+            public string Level;
+        }
+
+        /// <summary>ありがとう＋できごと。gauges＝なかよしが伸びた仲間、gifts＝もらった おみやげ（そざいの番号）</summary>
+        public void ShowThanks(string name, Color color, List<string> lines, Action close, List<Gauge> gauges = null, List<int> gifts = null)
+        {
+            gauges = gauges ?? new List<Gauge>();
+            gifts = gifts ?? new List<int>();
             var safe = OpenModal(0.15f);
-            var card = Card(safe, 330f + 80f * lines.Count, UiKit.Paper);
+            float y = 185f;
+            float h = y + 80f * lines.Count + 90f * gauges.Count + (gifts.Count > 0 ? 100f : 0f) + 150f;
+            var card = Card(safe, h, UiKit.Paper);
             var tag = UiKit.Box("Name", card, color);
             UiKit.Place(tag.rectTransform, new Vector2(0f, 1f), new Vector2(340f, 90f), new Vector2(40f, 45f));
             UiKit.Label(tag.transform, name, 44, Color.white);
             UiKit.Label(Row(card, 70f, 110f, 60f), "ありがとう！", 66, UiKit.Ink, TextAnchor.MiddleLeft);
-            for (int i = 0; i < lines.Count; i++) UiKit.Label(Row(card, 185f + i * 80f, 80f, 60f), lines[i], 44, UiKit.Ink, TextAnchor.MiddleLeft);
-            UiKit.FillButton(Row(card, 195f + lines.Count * 80f, 110f, 420f), "うん！", UiKit.Accent, () => { Close(); close(); }, 50);
+            foreach (var line in lines)
+            {
+                UiKit.Label(Row(card, y, 80f, 60f), line, 44, UiKit.Ink, TextAnchor.MiddleLeft);
+                y += 80f;
+            }
+            for (int i = 0; i < gauges.Count; i++)
+            {
+                var g = gauges[i];
+                var row = Row(card, y + 10f, 70f, 60f);
+                UiKit.Label(Cell(row, 0f, 0.3f, 0f), g.Name, 40, UiKit.Ink, TextAnchor.MiddleLeft);
+                var bgBar = UiKit.Box("Bar", Cell(row, 0.3f, 0.78f, 6f), UiKit.Soft);
+                UiKit.Stretch(bgBar.rectTransform, 10f);
+                var fill = UiKit.Box("Fill", bgBar.transform, new Color(0.98f, 0.5f, 0.62f));
+                UiKit.Stretch(fill.rectTransform, 4f);
+                fill.type = Image.Type.Filled;
+                fill.fillMethod = Image.FillMethod.Horizontal;
+                fill.fillAmount = g.From;
+                var anim = fill.gameObject.AddComponent<GaugeFill>();
+                anim.From = g.From;
+                anim.To = g.To;
+                anim.Delay = 0.4f + i * 0.3f;
+                UiKit.Label(Cell(row, 0.78f, 1f, 0f), g.Level, 36, new Color(0.85f, 0.35f, 0.5f), TextAnchor.MiddleLeft);
+                y += 90f;
+            }
+            if (gifts.Count > 0)
+            {
+                var row = Row(card, y + 10f, 80f, 60f);
+                UiKit.Label(Cell(row, 0f, 0.3f, 0f), "おみやげ", 40, UiKit.Ink, TextAnchor.MiddleLeft);
+                for (int i = 0; i < gifts.Count && i < 3; i++)
+                {
+                    var cell = Cell(row, 0.3f + i * 0.23f, 0.3f + (i + 1) * 0.23f, 6f);
+                    ItemChip(cell, gifts[i], 1);
+                }
+                y += 100f;
+            }
+            UiKit.FillButton(Row(card, y + 10f, 110f, 420f), "うん！", UiKit.Accent, () => { Close(); close(); }, 50);
+        }
+
+        /// <summary>そざい1つ分の札（色の丸＋名前＋数）</summary>
+        static void ItemChip(RectTransform cell, int material, int count, bool alwaysCount = false)
+        {
+            var bg = UiKit.Box("Item", cell, Color.white);
+            UiKit.Stretch(bg.rectTransform);
+            var dot = UiKit.Box("Dot", bg.transform, Look.MaterialColors[material % Look.MaterialColors.Length], UiKit.Circle);
+            var drt = dot.rectTransform;
+            drt.anchorMin = new Vector2(0f, 0.12f);
+            drt.anchorMax = new Vector2(0f, 0.88f);
+            drt.pivot = new Vector2(0f, 0.5f);
+            drt.anchoredPosition = new Vector2(12f, 0f);
+            drt.sizeDelta = new Vector2(70f, 0f);
+            dot.preserveAspect = true;
+            var t = UiKit.Rect("Text", bg.transform);
+            t.anchorMin = Vector2.zero;
+            t.anchorMax = Vector2.one;
+            t.offsetMin = new Vector2(90f, 0f);
+            t.offsetMax = new Vector2(-8f, 0f);
+            var label = UiKit.Label(t, Rules.MaterialNames[material % Rules.MaterialNames.Length] + (alwaysCount || count > 1 ? " ×" + count : ""), 36, UiKit.Ink, TextAnchor.MiddleLeft);
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 22;
+            label.resizeTextMaxSize = 36;
+        }
+
+        /// <summary>かばん：もらった そざいの数。むらづくり（あとで作る）の材料になる</summary>
+        public void ShowBag(Func<int, int> countOf)
+        {
+            var safe = OpenModal(0.35f, closeOnBackground: true);
+            var card = Card(safe, 640f, UiKit.Paper, 1200f);
+            UiKit.Label(Row(card, 30f, 100f), "かばん", 60, UiKit.Ink);
+            int n = Rules.MaterialNames.Length;
+            int perRow = 4;
+            int total = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int r = i / perRow, c = i % perRow;
+                var row = Row(card, 150f + r * 120f, 100f, 50f);
+                ItemChip(Cell(row, c / (float)perRow, (c + 1) / (float)perRow, 8f), i, countOf(i), true);
+                total += countOf(i);
+            }
+            UiKit.Label(Row(card, 400f, 70f, 60f), total == 0 ? "あう いろの なかまと いっしょに おねがいを すると、おみやげを もらえるよ" : "いつか むらづくりに つかえるよ", 34, UiKit.Ink);
+            UiKit.FillButton(Row(card, 490f, 110f, 420f), "とじる", UiKit.Soft, Close, 44, UiKit.Ink);
         }
 
         /// <summary>けいじばん：きょうのおねがい（5つ）。触ると、その仲間のところへ歩いていく</summary>
@@ -548,6 +644,26 @@ namespace Otetsudai.Village
             rt.offsetMin = new Vector2(insetX, 0f);
             rt.offsetMax = new Vector2(-insetX, 0f);
             return rt;
+        }
+    }
+
+    /// <summary>ゲージを from から to へ、少し待ってから伸ばす</summary>
+    public class GaugeFill : MonoBehaviour
+    {
+        public float From, To, Delay;
+        float t;
+        Image image;
+
+        void Start() => image = GetComponent<Image>();
+
+        void Update()
+        {
+            if (Delay > 0f) { Delay -= Time.unscaledDeltaTime; return; }
+            if (t >= 1f) return;
+            t = Mathf.Min(1f, t + Time.unscaledDeltaTime / 0.8f);
+            image.fillAmount = Mathf.Lerp(From, To, 1f - (1f - t) * (1f - t));
+            float pulse = 1f + Mathf.Sin(t * Mathf.PI) * 0.06f;
+            transform.parent.localScale = new Vector3(pulse, pulse, 1f);
         }
     }
 

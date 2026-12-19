@@ -52,6 +52,22 @@ namespace Otetsudai.Core
         public List<RecordEntry> records = new List<RecordEntry>();
         /// <summary>保護者が非表示にした行動</summary>
         public List<string> hiddenActions = new List<string>();
+        /// <summary>かばんの中身（おみやげの そざい）。古いセーブには無いので null のこともある</summary>
+        public List<ItemStack> items = new List<ItemStack>();
+
+        public int ItemCount(int material)
+        {
+            if (items == null) return 0;
+            foreach (var i in items) if (i.material == material) return i.count;
+            return 0;
+        }
+
+        public void AddItem(int material, int count = 1)
+        {
+            if (items == null) items = new List<ItemStack>();
+            foreach (var i in items) if (i.material == material) { i.count += count; return; }
+            items.Add(new ItemStack { material = material, count = count });
+        }
 
         public Resident FindResident(string characterId)
         {
@@ -77,6 +93,14 @@ namespace Otetsudai.Core
         public int growth;
         /// <summary>いきかわりの段階（0 から）</summary>
         public int stage;
+    }
+
+    /// <summary>かばんの そざい（Rules.MaterialNames の番号）と数</summary>
+    [Serializable]
+    public class ItemStack
+    {
+        public int material;
+        public int count;
     }
 
     /// <summary>まだ住んでいない仲間への足あと</summary>
@@ -108,8 +132,12 @@ namespace Otetsudai.Core
         public const string MoveIn = "moveIn";
         public const string Grow = "grow";
         public const string Nakayoshi = "nakayoshi";
-        /// <summary>おねがいに合う色の仲間が、いっしょに来てくれた</summary>
+        /// <summary>おねがいに合う色の仲間が、いっしょに来てくれた（value＝増えた なかよし）</summary>
         public const string Helper = "helper";
+        /// <summary>そのおかげで、主役の足あとが余分に進んだ（value＞0：進んだ数）／主役と もっと なかよしに なった（value＝0）</summary>
+        public const string Boost = "boost";
+        /// <summary>連れていった仲間からの おみやげ（value＝そざいの番号）</summary>
+        public const string Gift = "gift";
 
         public string type;
         public string characterId;

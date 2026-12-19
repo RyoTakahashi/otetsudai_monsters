@@ -70,7 +70,7 @@ namespace Otetsudai.Village
 
             sfx = gameObject.AddComponent<Sfx>();
             ui = gameObject.AddComponent<VillageUi>();
-            ui.Build(OpenBoard, () => OpenDressUp(false));
+            ui.Build(OpenBoard, () => OpenDressUp(false), () => { if (State != null && !ui.IsModalOpen) ui.ShowBag(State.Active.ItemCount); });
 
             targetMarker = Look.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(0.9f, 0.01f, 0.9f), new Color(1f, 0.85f, 0.3f));
             targetMarker.SetActive(false);
@@ -304,9 +304,12 @@ namespace Otetsudai.Village
             yield return new WaitForSecondsRealtime(0.9f);
             List<GameEvent> events = null;
             string error = null;
+            var helperAgent = HelperFor(req.requesterId, action);
+            var helperRes = helperAgent != null ? State.Active.FindResident(helperAgent.CharacterId) : null;
+            int helperAffBefore = helperRes != null ? helperRes.affection : 0;
             try
             {
-                events = Engine.Record(Content, State, action.id, choice, req.requesterId, DayCycle.Now(), HelperFor(req.requesterId, action)?.CharacterId);
+                events = Engine.Record(Content, State, action.id, choice, req.requesterId, DayCycle.Now(), helperAgent?.CharacterId);
             }
             catch (GameException e)
             {
@@ -322,6 +325,31 @@ namespace Otetsudai.Village
             SaveStore.Save(State);
             sfx.Thanks();
             agent.Rig.Hop();
+
+            // 合う色の仲間が いっしょだった：ハートが浮かび、おみやげが飛んでくる
+            var gauges = new List<VillageUi.Gauge>();
+            var gifts = new List<int>();
+            var helped = events.FirstOrDefault(e => e.type == GameEvent.Helper);
+            if (helped != null && agents.TryGetValue(helped.characterId, out var ha))
+            {
+                ha.Rig.Spin();
+                Effects.Hearts(ha.transform.position + Vector3.up * 1.4f);
+                foreach (var g in events.Where(e => e.type == GameEvent.Gift))
+                {
+                    gifts.Add(g.value);
+                    Effects.Gift(ha.transform.position + Vector3.up * 1.2f, player.transform, Look.MaterialColors[g.value % Look.MaterialColors.Length], () => { sfx.Tap(); player.Rig.Hop(); });
+                }
+                var hres = State.Active.FindResident(helped.characterId);
+                gauges.Add(new VillageUi.Gauge
+                {
+                    Name = Content.Character(helped.characterId).name,
+                    Color = ColorOf(helped.characterId),
+                    From = NakayoshiFraction(helperAffBefore),
+                    To = NakayoshiFraction(hres.affection),
+                    Level = Rules.NakayoshiNames[Engine.NakayoshiLevel(hres.affection)],
+                });
+                yield return new WaitForSecondsRealtime(1.1f);
+            }
 
             var lines = new List<string>();
             bool movedIn = false;
@@ -349,6 +377,11 @@ namespace Otetsudai.Village
                     case GameEvent.Helper:
                         lines.Add(name + "も いっしょに よろこんでる！");
                         break;
+                    case GameEvent.Boost:
+                        lines.Add(e.value > 0
+                            ? "いっしょだったから あしあとが " + (1 + e.value) + "つ すすんだ！"
+                            : name + "とも もっと なかよしに なった！");
+                        break;
                     case GameEvent.Grow:
                         lines.Add(name + "が すこし おおきく なった！");
                         break;
@@ -357,9 +390,10 @@ namespace Otetsudai.Village
                         break;
                 }
             }
-            if (lines.Count > 6)
+            int maxLines = gauges.Count > 0 ? 4 : 6; // 画面に収まる行数（ゲージ・おみやげの行があると少なめ）
+            if (lines.Count > maxLines)
             {
-                lines.RemoveRange(5, lines.Count - 5);
+                lines.RemoveRange(maxLines - 1, lines.Count - maxLines + 1);
                 lines.Add("ほかにも うれしい ことが あったよ！");
             }
             var def = Content.Character(agent.CharacterId);
@@ -381,7 +415,18 @@ namespace Otetsudai.Village
                     }
                 }
                 RefreshMarks();
-            });
+            }, gauges, gifts);
+        }
+
+        /// <summary>なかよしを 0〜1 のゲージにする（段階の境目で区切った、ならした値）</summary>
+        static float NakayoshiFraction(int affection)
+        {
+            var t = Rules.NakayoshiThresholds;
+            int last = t.Length - 1;
+            if (affection >= t[last]) return 1f;
+            for (int i = 0; i < last; i++)
+                if (affection < t[i + 1]) return (i + (affection - t[i]) / (float)(t[i + 1] - t[i])) / last;
+            return 1f;
         }
 
         // ---------- きせかえ ----------

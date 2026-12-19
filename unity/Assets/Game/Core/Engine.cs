@@ -113,12 +113,21 @@ namespace Otetsudai.Core
                 }
             }
 
+            var helper = helperId != null && helperId != requesterId ? child.FindResident(helperId) : null;
+            if (helper != null && !Matches(content.Character(helperId), a)) helper = null;
+
             string ownId = content.CharacterForAction(actionId).id;
             if (child.FindResident(ownId) == null)
             {
                 var fp = child.footprints.FirstOrDefault(f => f.actionId == actionId);
                 if (fp == null) child.footprints.Add(fp = new Footprint { actionId = actionId });
-                fp.points += 1;
+                int steps = 1;
+                if (helper != null)
+                {
+                    steps += Rules.HelperExtraSteps;
+                    events.Add(new GameEvent(GameEvent.Boost, ownId, Rules.HelperExtraSteps));
+                }
+                fp.points = Math.Min(Rules.EncounterPoints, fp.points + steps);
                 if (fp.points >= Rules.EncounterPoints)
                 {
                     child.footprints.Remove(fp);
@@ -127,13 +136,26 @@ namespace Otetsudai.Core
                 }
                 else events.Add(new GameEvent(GameEvent.Footprint, ownId, fp.points));
             }
-
-            var helper = helperId != null && helperId != requesterId ? child.FindResident(helperId) : null;
-            if (helper != null && Matches(content.Character(helperId), a))
+            else if (helper != null)
             {
+                // 主役はもう住んでいる：主役とも もっと なかよしに（ファミリーの「なかよし」に会いやすくなる）
+                var lead = child.FindResident(ownId);
+                int before = NakayoshiLevel(lead.affection);
+                lead.affection += Rules.HelperExtraSteps;
+                events.Add(new GameEvent(GameEvent.Boost, ownId, 0));
+                if (NakayoshiLevel(lead.affection) > before) events.Add(new GameEvent(GameEvent.Nakayoshi, ownId, NakayoshiLevel(lead.affection)));
+            }
+
+            if (helper != null)
+            {
+                int nakaBefore = NakayoshiLevel(helper.affection);
                 helper.affection += Rules.HelperBonus;
                 helper.growth += Rules.HelperBonus;
-                events.Add(new GameEvent(GameEvent.Helper, helperId));
+                events.Add(new GameEvent(GameEvent.Helper, helperId, Rules.HelperBonus));
+                if (NakayoshiLevel(helper.affection) > nakaBefore) events.Add(new GameEvent(GameEvent.Nakayoshi, helperId, NakayoshiLevel(helper.affection)));
+                int material = Math.Max(0, content.DomainIndex(content.Character(helperId).domain)) % Rules.MaterialNames.Length;
+                child.AddItem(material);
+                events.Add(new GameEvent(GameEvent.Gift, helperId, material));
                 int stage = StageFor(helper.growth);
                 if (stage > helper.stage)
                 {

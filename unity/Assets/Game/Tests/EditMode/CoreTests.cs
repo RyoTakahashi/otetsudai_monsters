@@ -146,6 +146,42 @@ namespace Otetsudai.Tests
         }
 
         [Test]
+        public void MatchingHelperSpeedsUpFootprintsAndBringsAGift()
+        {
+            var action = content.Action("A02");
+            var match = content.characters.First(c => !c.IsLead && c.actionId != "A02" && Engine.Matches(c, action));
+            var s = WithResidents(match.id);
+            var ev = Engine.Record(content, s, "A02", 0, Rules.StarterCharacterId, Day1, match.id);
+            Assert.AreEqual(1 + Rules.HelperExtraSteps, s.Active.FootprintsOf("A02"), "足あとが余分に進む");
+            Assert.IsTrue(ev.Any(e => e.type == GameEvent.Boost && e.characterId == "c_A02" && e.value == Rules.HelperExtraSteps));
+            var gift = ev.Single(e => e.type == GameEvent.Gift);
+            Assert.AreEqual(content.DomainIndex(match.domain), gift.value);
+            Assert.AreEqual(1, s.Active.ItemCount(gift.value));
+
+            // 2回目で主役がくる（3つ目の足あと）
+            var ev2 = Engine.Record(content, s, "A02", 0, Rules.StarterCharacterId, Day1.AddDays(1), match.id);
+            Assert.IsTrue(ev2.Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A02"));
+
+            // 主役がいるときは、主役との なかよしが余分に増える
+            int before = s.Active.FindResident("c_A02").affection;
+            var ev3 = Engine.Record(content, s, "A02", 0, "c_A02", Day1.AddDays(2), match.id);
+            Assert.AreEqual(before + 1 + Rules.HelperExtraSteps, s.Active.FindResident("c_A02").affection);
+            Assert.IsTrue(ev3.Any(e => e.type == GameEvent.Boost && e.value == 0));
+        }
+
+        [Test]
+        public void NonMatchingHelperChangesNothing()
+        {
+            var action = content.Action("A02");
+            var other = content.characters.First(c => c.id != Rules.StarterCharacterId && !Engine.Matches(c, action));
+            var s = WithResidents(other.id);
+            var ev = Engine.Record(content, s, "A02", 0, Rules.StarterCharacterId, Day1, other.id);
+            Assert.AreEqual(1, s.Active.FootprintsOf("A02"));
+            Assert.IsFalse(ev.Any(e => e.type == GameEvent.Gift || e.type == GameEvent.Helper || e.type == GameEvent.Boost));
+            Assert.AreEqual(0, s.Active.FindResident(other.id).affection);
+        }
+
+        [Test]
         public void SeasonsFollowTheJapaneseCalendar()
         {
             Assert.AreEqual("winter", Rules.Season(new DateTime(2026, 2, 1)));

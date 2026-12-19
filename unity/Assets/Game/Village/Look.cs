@@ -116,6 +116,9 @@ namespace Otetsudai.Village
         public static readonly Color[] StatGroupColors = { Hex("#7cc47a"), Hex("#6fa8e0"), Hex("#f29bb5") };
         public static Color StatColor(int stat) => StatGroupColors[Otetsudai.Core.Rules.StatGroup(stat)];
 
+        /// <summary>そざいの色（Rules.MaterialNames の順：きのみ・しずく・ぬのきれ・はっぱ・こいし・どんぐり・リボン）</summary>
+        public static readonly Color[] MaterialColors = { Hex("#e86a6a"), Hex("#6fc3ee"), Hex("#f2b84b"), Hex("#6cbf5a"), Hex("#b9b2a6"), Hex("#a8794e"), Hex("#f29bb5") };
+
         public static readonly string[] HairStyleNames = { "みじかい", "ながい", "ボブ", "ふたつむすび", "おだんご", "くるくる" };
         public static readonly string[] OutfitNames = { "Tシャツ", "ワンピース", "オーバーオール" };
         public static readonly string[] HatNames = { "なし", "キャップ", "リボン", "めがね", "おはな", "ニットぼう" };

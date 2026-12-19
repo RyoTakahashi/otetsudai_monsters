@@ -43,8 +43,14 @@ namespace Otetsudai.Core
         }
         public static readonly string[] StatGroupNames = { "みどり", "あお", "ももいろ" };
 
-        /// <summary>おねがいに合う色の仲間を連れていったときのおまけ（なかよし・育ち）</summary>
-        public const int HelperBonus = 1;
+        /// <summary>おねがいに合う色の仲間を連れていったときのおまけ：連れていった仲間の なかよし・育ち</summary>
+        public const int HelperBonus = 2;
+
+        /// <summary>同じおまけ：まだ会っていない主役なら足あとが余分に進む。もう住んでいれば、主役の なかよしが余分に増える</summary>
+        public const int HelperExtraSteps = 1;
+
+        /// <summary>おみやげ（そざい）。連れていった仲間の領域で決まる（領域の順：eat, water_energy, things, nature, outing, protect, family）</summary>
+        public static readonly string[] MaterialNames = { "きのみ", "しずく", "ぬのきれ", "はっぱ", "こいし", "どんぐり", "リボン" };
 
         /// <summary>季節（日本の暦）：spring 3〜5月／rainy 6月／summer 7〜8月／autumn 9〜11月／winter 12〜2月</summary>
         public static string Season(DateTime t)
