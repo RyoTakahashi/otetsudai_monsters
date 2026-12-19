@@ -53,6 +53,17 @@ namespace Otetsudai.Village
             if (teleport) transform.position = home;
         }
 
+        /// <summary>確認用：その場所に呼び寄せて、しばらく（seconds 秒）カメラのほうを向いて立っている。そのあとは、そのまわりで遊ぶ</summary>
+        public void Showcase(Vector3 position, float seconds)
+        {
+            StopFollowing();
+            home = goal = position;
+            transform.position = position;
+            transform.rotation = Quaternion.identity;
+            idleUntil = Time.time + seconds;
+            Rig.Hop();
+        }
+
         /// <summary>分身についてくる。左右どちらか後ろに並ぶ</summary>
         public void StartFollowing(Transform who)
         {

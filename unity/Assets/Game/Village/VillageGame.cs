@@ -453,22 +453,63 @@ namespace Otetsudai.Village
             return added;
         }
 
-        /// <summary>場所（領域）ごとに1つのファミリー（主役・なかよし・こまりごと・つなぎ）と、ひみつの仲間を全員呼ぶ</summary>
+        /// <summary>
+        /// 確認用：場所（領域）ごとに1つのファミリー（主役・なかよし・こまりごと・つなぎ）と、ひみつの仲間を全員呼び、分身の前に並べる。
+        /// もう住んでいる仲間も並べなおす（何度選んでも見える）。たて1列が1つのファミリー、手前から 主役→なかよし→こまりごと→つなぎ。いちばん奥の2列が ひみつ
+        /// </summary>
         public int DebugInviteFamilies()
         {
-            if (State == null) return 0;
-            var picked = new List<string>();
+            if (State == null || player == null) return 0;
+            string[] roleOrder = { "lead", "friend", "trouble", "link" };
+            var families = new List<List<string>>();
             foreach (var d in Content.domains)
             {
                 var lead = Content.characters.FirstOrDefault(c => c.IsLead && c.domain == d.id && Content.characters.Any(x => x.role == "friend" && x.actionId == c.actionId));
                 if (lead == null) continue;
-                picked.AddRange(Content.characters.Where(c => c.actionId == lead.actionId).Select(c => c.id));
+                families.Add(roleOrder.Select(r => Content.characters.FirstOrDefault(c => c.actionId == lead.actionId && (r == "lead" ? c.IsLead : c.role == r)))
+                    .Where(c => c != null).Select(c => c.id).ToList());
             }
-            picked.AddRange(Content.characters.Where(c => c.role == "secret").Select(c => c.id));
-            return AddDebugResidents(picked);
+            var secrets = Content.characters.Where(c => c.role == "secret").Select(c => c.id).ToList();
+            if (families.Count == 0)
+            {
+                Debug.LogWarning("ファミリーが見つかりません。content.json が古いかもしれません（unity/README.md「シート（正本）を更新したら」）");
+                ui.Toast("ファミリーが みつからないよ", 3f);
+                return 0;
+            }
+            int added = AddDebugResidents(families.SelectMany(f => f).Concat(secrets), toast: false);
+
+            var origin = player.transform.position;
+            for (int col = 0; col < families.Count; col++)
+                for (int row = 0; row < families[col].Count; row++)
+                    if (agents.TryGetValue(families[col][row], out var a))
+                        a.Showcase(origin + new Vector3((col - (families.Count - 1) / 2f) * 1.7f, 0f, 2.2f + row * 1.4f), 25f);
+            for (int i = 0; i < secrets.Count; i++)
+                if (agents.TryGetValue(secrets[i], out var a))
+                {
+                    int perRow = 8;
+                    a.Showcase(origin + new Vector3((i % perRow - (perRow - 1) / 2f) * 1.4f, 0f, 2.2f + 4 * 1.4f + 0.4f + i / perRow * 1.4f), 25f);
+                }
+            player.Face(origin + Vector3.back);
+            ui.Toast("ファミリーを よんだよ（あたらしく " + added + "たい）", 4f);
+            foreach (var f in families)
+                Debug.Log("ファミリー: " + string.Join(" → ", f.Select(id => Content.Character(id).name + "（" + RoleName(Content.Character(id)) + "）")));
+            Debug.Log("ひみつ: " + string.Join("、", secrets.Select(id => Content.Character(id).name)));
+            return families.Sum(f => f.Count) + secrets.Count;
         }
 
-        int AddDebugResidents(IEnumerable<string> ids)
+        static string RoleName(CharacterDef c)
+        {
+            switch (c.role)
+            {
+                case "friend": return "なかよし";
+                case "trouble": return "こまりごと";
+                case "link": return "つなぎ";
+                case "secret": return "ひみつ";
+                default: return "主役";
+            }
+        }
+
+        int AddDebugResidents(IEnumerable<string> ids, bool toast = true)
         {
             var child = State.Active;
             var date = Rules.DateKey(DayCycle.Now());
@@ -482,7 +523,7 @@ namespace Otetsudai.Village
             SaveStore.Save(State);
             SyncResidents(true);
             RefreshMarks();
-            ui.Toast(added + "たいの なかまが きたよ！", 3f);
+            if (toast) ui.Toast(added + "たいの なかまが きたよ！", 3f);
             return added;
         }
 
