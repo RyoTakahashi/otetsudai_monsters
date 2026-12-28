@@ -31,7 +31,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .turn[disabled]{visibility:hidden}
 .round{position:absolute;z-index:2;top:14px;width:58px;height:58px;border-radius:50%;padding:0;background:rgb(255 255 255/.9);color:var(--ink);font-size:28px;box-shadow:none}
 #r-close{right:14px}#r-sound{left:14px;font-size:15px}
-#mite{position:absolute;z-index:2;top:20px;left:50%;transform:translateX(-50%);background:var(--pink);color:#fff;border-radius:99px;padding:6px 26px;font-size:22px}
+#mite{position:absolute;z-index:2;top:20px;left:84px;background:var(--pink);color:#fff;border-radius:99px;padding:6px 26px;font-size:22px}
 #after{display:grid;gap:12px;justify-items:center;margin-top:8px}
 #after p{margin:0;background:#e8f4d9;border-radius:20px;padding:10px 20px;font-size:clamp(17px,2.2vw,23px)}
 #after small{display:block;font-size:14px;font-weight:500}
@@ -50,6 +50,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .grow{animation:grow .55s cubic-bezier(.3,1.6,.5,1)}.float{animation:float 3s ease-in-out infinite}
 .hint{animation:hint .8s}.munch .mouth,.open .mouth{animation:munch .35s 2;transform-origin:50% 40%!important}.open .mouth{animation:none;transform:scale(1.35)}
 .work{animation:work .5s}.dash{animation:dash .9s}.pull{animation:pull .45s forwards}.rumble{animation:rumble .15s 6}.rumble .gear{animation:gear .9s linear;transform-origin:center!important}.drive{animation:drive 1.9s ease-in-out}
+.flap{animation:flap .16s infinite alternate;transform-origin:50% 100%!important}
+.books svg *{animation:none!important}
 @keyframes work{45%{transform:rotate(13deg) scaleY(.92)}}@keyframes dash{25%{transform:translateX(-46px) rotate(-9deg)}60%{transform:translateX(46px) rotate(9deg)}}@keyframes pull{to{transform:translateY(-170px) rotate(50deg);opacity:0}}@keyframes rumble{50%{transform:translate(4px,-4px)}}@keyframes gear{to{transform:rotate(360deg)}}@keyframes drive{45%,58%{transform:translateX(230px)}}
 @keyframes boing{25%{transform:scale(1.1,.88)}55%{transform:scale(.94,1.08)}80%{transform:scale(1.03,.98)}}
 @keyframes jump{20%{transform:scale(1.1,.86)}50%{transform:translateY(-60px) scale(.95,1.06)}80%{transform:scale(1.07,.92)}}
@@ -83,4 +85,4 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 @media(orientation:portrait){#talk:not(.end){grid-template-columns:1fr 1fr;padding-bottom:24px}#words{grid-column:1/-1;grid-row:1;min-height:92px;display:grid;align-content:center}#r-next{justify-self:end}#say{font-size:26px}.books{gap:12px}}
 @media(max-width:520px){#card .side{grid-template-columns:1fr;text-align:center}#card .side img{max-width:170px;margin:auto}#toast{font-size:17px}#placebar button{padding-inline:16px}}
 @media(max-height:480px){#talk{padding:8px 14px 10px}.turn{width:58px;height:58px}#words{min-height:0}#say{font-size:22px}#after{gap:8px;margin-top:4px}#after p{padding:5px 16px;font-size:16px}#card{padding:14px 20px 18px}#stamp{width:140px;height:140px;font-size:26px}#hud{top:10px;gap:9px}.books svg{height:150px;aspect-ratio:auto}.books button{gap:2px;padding-bottom:6px;line-height:1.35}#card .row{margin-top:10px}}
-@media(prefers-reduced-motion:reduce){.blink,.float,.flutter,.flutter .flap,.hint{animation:none!important}#page.flip,#page.back,#card{animation:none}}
+@media(prefers-reduced-motion:reduce){.blink,.flap,.float,.flutter,.flutter .flap,.hint{animation:none!important}#page.flip,#page.back,#card{animation:none}}

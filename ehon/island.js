@@ -60,6 +60,14 @@ const FRIENDS = {
     [B, -0.38, 0.5, -0.05, 0.13, 0.27, 0.14, 0, 0, -30, '#fffaf0'], [B, 0.38, 0.5, -0.05, 0.13, 0.27, 0.14, 0, 0, 30, '#fffaf0'], [B, -0.17, 0.06, -0.05, 0.22, 0.14, 0.28, 0, 0, 0, '#f3e4c6'], [B, 0.17, 0.06, -0.05, 0.22, 0.14, 0.28, 0, 0, 0, '#f3e4c6'], ...faceParts(0.74, -0.32, 0.14)],
   nouka: () => [...KID.filter((p) => !['#5a3d33'].includes(p[10])).map((p) => (p[10] === '#f7a541' ? [...p.slice(0, 10), '#7cc06a'] : p)), [CYL, 0, 1.5, 0, 1.35, 0.07, 1.3, 0, 0, 0, '#f4d58a'], [SOFT, 0, 1.68, 0, 0.72, 0.46, 0.7, 0, 0, 0, '#f4d58a'], [CYL, 0, 1.58, 0, 0.75, 0.1, 0.73, 0, 0, 0, '#e8685f'], [B, 0, 0.86, 0, 0.66, 0.16, 0.6, 0, 0, 0, '#ffffff']],
 };
+Object.assign(FRIENDS, {
+  mitsukeru: () => [[B, 0, 0.58, 0, 1.0, 1.0, 0.86, 0, 0, 0, '#7fc9bd'], [B, 0, 0.34, -0.1, 0.62, 0.5, 0.74, 0, 0, 0, '#d8f1e6'], ...[-0.2, 0.2].flatMap((x) => [[B, x, 0.76, -0.33, 0.38, 0.38, 0.22, 0, 0, 0, '#ffffff'], [B, x * 0.9, 0.76, -0.43, 0.19, 0.2, 0.08, 0, 0, 0, '#4a332b'], [B, x * 0.9 + 0.04, 0.8, -0.47, 0.06, 0.06, 0.04, 0, 0, 0, '#ffffff'], [B, x * 2, 0.55, -0.33, 0.12, 0.07, 0.06, 0, 0, 0, '#f7a9a0'], [B, x, 0.06, -0.06, 0.24, 0.14, 0.3, 0, 0, 0, '#5fae9f']]),
+    [B, 0, 0.5, -0.43, 0.1, 0.05, 0.05, 0, 0, 0, '#e8685f'], [B, -0.1, 1.2, 0, 0.14, 0.34, 0.08, 0, 0, 26, '#8ccb6e'], [B, 0.12, 1.22, 0, 0.14, 0.38, 0.08, 0, 0, -24, '#8ccb6e'], [B, -0.5, 0.5, -0.05, 0.14, 0.28, 0.15, 0, 0, -36, '#7fc9bd'], [B, 0.52, 0.56, -0.08, 0.14, 0.28, 0.15, 0, 0, 60, '#7fc9bd'],
+    [CYL, 0.66, 0.72, -0.12, 0.06, 0.3, 0.06, 0, 0, 0, '#ef6b52'], [CYL, 0.66, 1.0, -0.12, 0.38, 0.06, 0.38, 90, 0, 0, '#fdd15c'], [CYL, 0.66, 1.0, -0.12, 0.28, 0.08, 0.28, 90, 0, 0, '#dff4fb']],
+  hachi: () => [[B, 0, 0.42, 0.1, 0.66, 0.62, 0.92, 0, 0, 0, '#fdd15c'], [B, 0, 0.42, 0.2, 0.685, 0.645, 0.15, 0, 0, 0, '#6a4a3c'], [B, 0, 0.42, 0.43, 0.54, 0.51, 0.13, 0, 0, 0, '#6a4a3c'], [B, -0.3, 0.86, 0.14, 0.36, 0.07, 0.46, 0, 0, -32, '#e6f7ff'], [B, 0.3, 0.86, 0.14, 0.36, 0.07, 0.46, 0, 0, 32, '#e6f7ff'], [CYL, -0.11, 0.78, -0.2, 0.04, 0.24, 0.04, -24, 0, 12, '#6a4a3c'], [CYL, 0.11, 0.78, -0.2, 0.04, 0.24, 0.04, -24, 0, -12, '#6a4a3c'], ...faceParts(0.48, -0.31, 0.14)],
+});
+const HOMES = { okome: [-3.2, 0.2], nouka: [-3.4, -1.7], mitsukeru: [3.2, 0.2], hachi: [3.6, -1.7] };
+const TALL = { okome: 1.75, nouka: 2.1, mitsukeru: 1.75, hachi: 2.0 };
 const KID = [[CYL, -0.14, 0.17, 0, 0.17, 0.34, 0.17, 0, 0, 0, '#5b7fb5'], [CYL, 0.14, 0.17, 0, 0.17, 0.34, 0.17, 0, 0, 0, '#5b7fb5'], [B, -0.14, 0.06, -0.05, 0.22, 0.14, 0.3, 0, 0, 0, '#e85d5d'], [B, 0.14, 0.06, -0.05, 0.22, 0.14, 0.3, 0, 0, 0, '#e85d5d'],
   [SOFT, 0, 0.58, 0, 0.62, 0.62, 0.5, 0, 0, 0, '#f7a541'], [B, -0.36, 0.58, 0, 0.17, 0.42, 0.17, 0, 0, -24, '#f7a541'], [B, 0.36, 0.58, 0, 0.17, 0.42, 0.17, 0, 0, 24, '#f7a541'], [B, 0, 1.2, 0, 0.86, 0.82, 0.8, 0, 0, 0, '#fbdcbf'], [B, 0, 1.34, 0.08, 0.95, 0.76, 0.84, 0, 0, 0, '#5a3d33'], [B, 0, 1.47, -0.26, 0.7, 0.3, 0.34, 0, 0, 0, '#5a3d33'], ...faceParts(1.15, -0.41, 0.16)];
 
@@ -68,6 +76,10 @@ const BOOK = [[3, 0, 0.3, 0, 1.3, 0.6, 1.3, 0, 0, 0, '#a8784f'], [0, -0.85, 0.95
   [B, -0.8, 1.18, 0, 0.62, 0.06, 0.62, -24, 0, 0, '#fdd15c'], ...[0.45, 0.1, -0.25].map((z) => [0, 0.8, 1.17 + z * 0.42, z, 0.95, 0.03, 0.1, -24, 0, 7, '#e6cfa6'])];
 const TANBO = [[0, 0, 0.08, 0, 5, 0.26, 3.6, 0, 0, 0, '#9a7550'], [0, 0, 0.17, 0, 4.5, 0.12, 3.1, 0, 0, 0, '#8ed0e6'],
   ...[-1.8, -0.9, 0, 0.9, 1.8].flatMap((x) => [-1, 0, 1].flatMap((z) => [[CYL, x, 0.55, z, 0.07, 0.8, 0.07, 0, 0, 0, '#b9a53c'], [B, x - 0.14, 0.6, z, 0.1, 0.6, 0.06, 0, 0, 20, '#a9b04a'], [B, x + 0.12, 1.0, z, 0.2, 0.34, 0.18, 0, 0, -35, '#f4c84e'], [B, x + 0.26, 0.84, z, 0.16, 0.26, 0.15, 0, 0, -10, '#f7d56a']]))];
+
+const flower = (x, z, c, h = 0.5) => [[CYL, x, h / 2 + 0.1, z, 0.07, h, 0.07, 0, 0, 0, '#5fae5c'], ...[0, 1, 2, 3, 4].map((i) => { const a = i * 1.2566; return [B, x + Math.sin(a) * 0.15, h + 0.12 + Math.cos(a) * 0.11, z - Math.cos(a) * 0.1, 0.2, 0.2, 0.12, -40, 0, 0, c]; }), [B, x, h + 0.14, z - 0.06, 0.15, 0.15, 0.13, 0, 0, 0, '#f7a541']];
+const HANABATAKE = [[B, 0, 0.02, 0, 5.2, 0.24, 3.8, 0, 0, 0, '#86c76c'], ...[[-2, -0.9, '#f590ae'], [-1.1, -1.2, '#ffffff'], [-0.2, -0.8, '#fdd15c'], [-1.7, 0.2, '#ffffff'], [-0.7, 0.3, '#f590ae'], [-1.9, 1.1, '#fdd15c'], [-0.9, 1.3, '#ffffff'], [0.2, 1.2, '#f590ae'], [2, 0.9, '#fdd15c'], [0.4, 0.1, '#ffffff']].flatMap(([x, z, c], i) => flower(x, z, c, 0.45 + (i % 3) * 0.1)),
+  [B, 1.5, 0.22, -0.7, 1.3, 0.75, 0.95, 0, 0, 0, '#b7b4b8'], [B, 0.95, 0.16, -1.2, 0.6, 0.42, 0.5, 0, 0, 0, '#c9c6ca'], [CYL, 1.35, 0.3, 0.75, 0.36, 1.1, 0.36, 0, 0, 90, '#a8784f'], [CYL, 0.79, 0.3, 0.75, 0.28, 0.04, 0.28, 0, 0, 90, '#efd3a3']];
 
 export function createIsland(canvas, marks, goods, on) {
   const byKey = Object.fromEntries(goods.map((g) => [g.key, g]));
@@ -109,9 +121,13 @@ export function createIsland(canvas, marks, goods, on) {
   const put = (parts, x, z, r, ry = 0) => { const m = bake(parts); m.position.set(x, 0, z); m.rotation.y = ry; scene.add(m); if (r) fixed.push([x, z, r]); return m; };
   [[-11.3, -3.2, 1], [-9, -8, 1.2], [-4.6, -11, 1], [0.5, -12, 1.25], [5.5, -10.6, 1], [9.4, -7.2, 1.15], [11.6, -2, 0.95], [11.3, 4, 1.05], [-11.6, 3, 1.1]].forEach(([x, z, s], i) => put(tree(s), x, z, 0.9, i));
   const book = put(BOOK, 0, -3.5, 1.9);
-  const tanbo = put(TANBO, -6, -4.2, 0);
-  tanbo.visible = false;
-  const tanboBlock = [[-7.3, -4.2, 1.9], [-4.8, -4.2, 1.9]];
+  // 絵本の舞台。その本を読むと あらわれる
+  const stages = {
+    tanbo: { m: put(TANBO, -6, -4.2, 0), look: [-4.5, -2.6], block: [[-7.3, -4.2, 1.9], [-4.8, -4.2, 1.9]] },
+    hanabatake: { m: put(HANABATAKE, 6, -4.2, 0), look: [4.5, -2.6], block: [[4.8, -4.2, 1.9], [7.3, -4.2, 1.9]] },
+  };
+  Object.values(stages).forEach((s) => { s.m.visible = false; });
+  const blocks = () => Object.values(stages).flatMap((s) => (s.m.visible ? s.block : []));
 
   const player = bake(KID);
   player.position.set(0, 0, 1.5);
@@ -145,17 +161,17 @@ export function createIsland(canvas, marks, goods, on) {
   const friends = {};
   function addFriend(id, near) {
     if (friends[id]) return;
-    const m = bake(FRIENDS[id]()), home = id === 'okome' ? [-3.2, 0.2] : [-3.4, -1.7];
-    m.position.set(...(near ? [player.position.x + (id === 'okome' ? -1.3 : 1.3), 0, player.position.z + 0.7] : [home[0], 0, home[1]]));
+    const m = bake(FRIENDS[id]()), home = HOMES[id];
+    m.position.set(...(near ? [player.position.x + near, 0, player.position.z + 0.7] : [home[0], 0, home[1]]));
     scene.add(m);
     const mark = document.createElement('div');
     mark.className = 'mark'; mark.textContent = '！'; mark.hidden = true;
     marks.append(mark);
-    friends[id] = { id, m, home, goal: null, rest: near ? 5 : 1 + Math.random() * 2, mark, h: id === 'okome' ? 1.75 : 2.1 };
+    friends[id] = { id, m, home, goal: null, rest: near ? 5 : 1 + Math.random() * 2, mark, h: TALL[id], air: id === 'hachi' ? 0.55 : 0 };
     pop(m);
   }
 
-  const solids = () => [...fixed, ...(tanbo.visible ? tanboBlock : []), ...placed.filter((p) => !byKey[p.k].small).map((p) => [p.x, p.z, byKey[p.k].radius])];
+  const solids = () => [...fixed, ...blocks(), ...placed.filter((p) => !byKey[p.k].small).map((p) => [p.x, p.z, byKey[p.k].radius])];
   /** 歩く。つかえたら ふちにそって よける */
   function walk(o, to, speed, dt, stop) {
     const dx = to[0] - o.position.x, dz = to[1] - o.position.z, d = Math.hypot(dx, dz);
@@ -186,7 +202,8 @@ export function createIsland(canvas, marks, goods, on) {
     if (paused) return;
     if (ghost) { dragging = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* なくても動く */ } moveGhost(ground(e)); return; }
     const near = (p, r) => Math.hypot(e.clientX - p[0], e.clientY - p[1]) < r, unit = screen(1, 0, player.position.z)[0] - screen(0, 0, player.position.z)[0];
-    const f = Object.values(friends).filter((x) => near(screen(x.m.position.x, 0.6, x.m.position.z), Math.max(34, unit * 0.9)))[0];
+    const gap = (x) => { const s = screen(x.m.position.x, 0.6 + x.air, x.m.position.z); return Math.hypot(e.clientX - s[0], e.clientY - s[1]); };
+    const f = Object.values(friends).filter((x) => gap(x) < Math.max(34, unit * 0.9)).sort((a, b) => gap(a) - gap(b))[0];
     if (f) { pop(f.m); on.tap(); f.goal = null; f.rest = 8; goal = () => [f.m.position.x, f.m.position.z]; goal.stop = 1.7; arrive = () => { turnTo(f.m, Math.atan2(player.position.x - f.m.position.x, player.position.z - f.m.position.z), 1); on.friend(f.id); }; return; }
     if (near(screen(0, 1, -3.5), Math.max(50, unit * 1.7))) { pop(book); on.tap(); goal = () => [0, -0.9]; goal.stop = 0.3; arrive = on.book; return; }
     let best = -1, bd = 1;
@@ -209,7 +226,7 @@ export function createIsland(canvas, marks, goods, on) {
   function free(x, z) {
     const r = byKey[ghost.k].radius;
     if (Math.hypot(x, z) + r > R) return false;
-    if ([...fixed, ...(tanbo.visible ? tanboBlock : []), [player.position.x, player.position.z, 0.4]].some(([a, b, c]) => Math.hypot(x - a, z - b) < r + c)) return false;
+    if ([...fixed, ...blocks(), [player.position.x, player.position.z, 0.4]].some(([a, b, c]) => Math.hypot(x - a, z - b) < r + c)) return false;
     return !placed.some((p, i) => i !== ghost.index && Math.hypot(x - p.x, z - p.z) < r + byKey[p.k].radius - 0.001);
   }
   function moveGhost(p) {
@@ -312,6 +329,7 @@ export function createIsland(canvas, marks, goods, on) {
           f.time = 7;
         }
       }
+      if (f.air) f.m.position.y = f.air + Math.sin(t * 3) * 0.12;
       if (!f.mark.hidden) { const s = screen(f.m.position.x, f.h + Math.sin(t * 4) * 0.06, f.m.position.z); f.mark.style.transform = `translate(${s[0]}px,${s[1]}px)`; }
     }
     for (const v of ghost ? [...views, ghost.v] : views) { const s = v.userData.sway; if (s) s.piv.rotation[s.x ? 'x' : 'z'] = Math.sin(t * s.s) * s.a; }
@@ -332,13 +350,14 @@ export function createIsland(canvas, marks, goods, on) {
     shot, addFriend, setPlaced, beginPlace, endPlace, pop: (i) => pop(views[i]),
     pause: (v) => { paused = v; },
     /** 少しの間だけ、カメラを そこへ向ける */
-    peek: (x, z, sec) => { peekAt.set(x, 0, z); peekEnd = t + sec; },
-    showTanbo: () => { if (!tanbo.visible) { tanbo.visible = true; pop(tanbo); } },
+    peek: (stage, sec) => { const [x, z] = stages[stage].look; peekAt.set(x, 0, z); peekEnd = t + sec; },
+    showStage: (id) => { const { m } = stages[id]; if (!m.visible) { m.visible = true; pop(m); } },
+    covered: (p) => blocks().some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r + byKey[p.k].radius - 0.3),
     setMark: (id, v) => { if (friends[id]) friends[id].mark.hidden = !v; },
     turn: () => { ghost.r = (ghost.r - Math.PI / 4) % (Math.PI * 2); moveGhost([ghost.x, ghost.z]); pop(ghost.v); },
     ghost: () => ghost && { k: ghost.k, index: ghost.index, x: ghost.x, z: ghost.z, r: ghost.r, ok: ghost.ok },
     /** 置いたものを見に来る */
-    gather: (x, z) => Object.values(friends).forEach((f, i) => { f.goal = [x + (i ? 1.5 : -1.5), z + 0.9]; f.time = 7; }),
+    gather: (x, z) => Object.values(friends).forEach((f, i) => { f.goal = [x + [-1.5, 1.5, -0.8, 0.8][i % 4], z + (i < 2 ? 0.7 : 1.7)]; f.time = 7; }),
     hearts: (id) => { const f = friends[id]; if (!f) return; pop(f.m); const s = screen(f.m.position.x, f.h, f.m.position.z); for (let i = 0; i < 5; i++) { const e = document.createElement('div'); e.className = 'heart'; e.style.cssText = `left:${s[0] - 13 + (i - 2) * 24}px;top:${s[1] - 10}px;animation-delay:${i * 0.1}s;background:#ee7c98;clip-path:path("M13 24C-6 11 3 0 13 7C23 0 32 11 13 24Z")`; marks.append(e); setTimeout(() => e.remove(), 1900); } },
   };
 }

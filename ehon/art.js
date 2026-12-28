@@ -119,3 +119,58 @@ export const power = (k) => `<circle r="88" fill="#fff" ${ol(8)}/>` + {
 
 /** うえから見た おちゃわん。(0,0) が ごはんの面のまん中 */
 export const wan = () => `<path d="M-190 0c6 120 80 176 130 190h120c50 -14 124 -70 130 -190z" fill="#7cb7dd" ${ol(9)}/><ellipse rx="190" ry="92" fill="#a9d4ee" ${ol(9)}/><ellipse rx="164" ry="74" fill="#f4fbff"/><path d="M-150 60q150 74 300 0" fill="none" stroke="#fff" stroke-width="12" opacity=".7"/>`;
+
+// ---- いきものさがし ----
+
+/** ミツケル：大きな目で ちいさな いきものを みつける。足もとが (0,0)、高さ約 200。頭の葉が はえかわる部位 */
+export const mitsukeru = (mood = 'smile') => `
+  <path d="M-32 -8q-4 12 -20 9M32 -8q4 12 20 9" fill="none" ${ol(9)}/>
+  <path d="M0 -150q-4 -34 -34 -46q-10 34 34 46q-6 -44 14 -62q22 26 -14 62" fill="#8ccb6e" ${ol()}/>
+  <path d="M0 -154c56 0 82 36 82 78c0 46 -32 72 -82 72s-82 -26 -82 -72c0 -42 26 -78 82 -78z" fill="#7fc9bd" ${ol(8)}/><path d="M0 -58c30 0 46 14 46 30c0 14 -18 22 -46 22s-46 -8 -46 -22c0 -16 16 -30 46 -30z" fill="#d8f1e6"/>
+  <path class="armL" d="M-78 -62q-24 6 -30 26" fill="none" ${ol(9)}/><path class="armR" d="M78 -62q22 -2 32 -22" fill="none" ${ol(9)}/>
+  <path d="M112 -86l10 -24" ${ol(13)}/><circle cx="134" cy="-138" r="30" fill="#e6f7ff" fill-opacity=".8" ${ol(9)}/><path d="M118 -148q6 -10 16 -11" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="-31" cy="-100" r="31" fill="#fff" ${ol()}/><circle cx="31" cy="-100" r="31" fill="#fff" ${ol()}/>
+  ${mood === 'joy' ? `<path d="M-46 -94q15 -22 30 0M16 -94q15 -22 30 0" fill="none" ${ol(7)}/><path d="M-14 -58q14 24 28 0z" fill="#e8685f" ${ol(5)}/>`
+    : `<g class="blink"><circle cx="-27" cy="-98" r="15" fill="${LINE}"/><circle cx="27" cy="-98" r="15" fill="${LINE}"/><circle cx="-22" cy="-104" r="5" fill="#fff"/><circle cx="32" cy="-104" r="5" fill="#fff"/></g><path d="M-10 -56q10 10 20 0" fill="none" ${ol(5)}/>`}
+  <ellipse cx="-62" cy="-66" rx="11" ry="7" fill="#f7a9a0"/><ellipse cx="62" cy="-66" rx="11" ry="7" fill="#f7a9a0"/>`;
+
+/** ミツバチ。(0,0) が からだの まん中。はり は かかない */
+export const hachi = (mood = 'smile') => `<circle r="80" fill="transparent"/><g class="flap"><ellipse cx="-20" cy="-52" rx="24" ry="38" transform="rotate(-24 -20 -52)" fill="#e6f7ff" ${ol(6)}/><ellipse cx="26" cy="-52" rx="24" ry="38" transform="rotate(24 26 -52)" fill="#e6f7ff" ${ol(6)}/></g>
+  <path d="M0 -44c46 0 70 20 70 46s-28 46 -70 46s-70 -20 -70 -46s24 -46 70 -46z" fill="#fdd15c" ${ol()}/><path d="M34 -34q12 34 0 72M54 -22q8 22 0 46" fill="none" stroke="${LINE}" stroke-width="13" stroke-linecap="round"/>
+  <path d="M-34 -40q-6 -24 -22 -26M-14 -44q0 -22 12 -28" fill="none" ${ol(6)}/><g transform="translate(-20 -2) scale(.82)">${face(mood)}</g>`;
+
+/** ダンゴムシ。(0,0) が足もと。maru で まるまる */
+export const dango = (maru = false) => maru
+  ? `<circle cy="-36" r="37" fill="#8b95ab" ${ol()}/><path d="M-30 -56q30 16 60 0M-36 -36q36 18 72 0M-28 -14q28 14 56 0" fill="none" stroke="#6f7992" stroke-width="7" stroke-linecap="round"/>`
+  : `<path d="M-34 0v8M-12 2v8M10 2v8M32 0v8" ${ol(7)}/><path d="M-62 0c0 -48 30 -62 62 -62s62 14 62 62z" fill="#8b95ab" ${ol()}/><path d="M-4 -60q-8 30 0 56M20 -56q-6 28 2 52M42 -42q-4 20 2 38" fill="none" stroke="#6f7992" stroke-width="7" stroke-linecap="round"/><path d="M-54 -34q-14 -12 -14 -24M-44 -46q-6 -12 -2 -24" fill="none" ${ol(5)}/><g transform="translate(-34 -26) scale(.55)">${face('smile')}</g>`;
+
+export const tentou = () => `<circle r="60" fill="transparent"/><path d="M-28 24v10M0 28v10M28 24v10" ${ol(7)}/><circle cx="-38" cy="6" r="24" fill="${LINE}"/><path d="M-44 22c0 -46 22 -58 48 -58s48 16 48 58z" fill="#ef6b52" ${ol()}/><path d="M6 -34v54" ${ol(5)}/><g fill="${LINE}"><circle cx="-14" cy="-8" r="8"/><circle cx="26" cy="-12" r="8"/><circle cx="34" cy="10" r="7"/><circle cx="-10" cy="12" r="6"/></g><circle cx="-46" cy="2" r="5" fill="#fff"/>`;
+
+export const chou = () => `<circle r="66" fill="transparent"/><g class="flap"><path d="M0 0c-20 -46 -64 -40 -54 -6c-22 26 30 44 54 6z" fill="#f590ae" ${ol(6)}/><path d="M0 0c20 -46 64 -40 54 -6c22 26 -30 44 -54 6z" fill="#fbc4d3" ${ol(6)}/></g><path d="M0 -18v36M-2 -22q-6 -14 -14 -16M2 -22q6 -14 14 -16" fill="none" ${ol(7)}/>`;
+
+/** 花。(0,0) が根もと */
+export const hana = (c = '#fff', h = 120, core = '#fdd15c') => `<rect x="-50" y="${-h - 50}" width="100" height="${h + 56}" fill="transparent"/><path d="M0 0v${-h}" fill="none" stroke="#5fae5c" stroke-width="11" stroke-linecap="round"/><path d="M0 -20q-40 -4 -46 -36q38 0 46 36q4 -36 44 -40q-2 34 -44 40" fill="#7cc06a" ${ol(5)}/>${[0, 1, 2, 3, 4].map((i) => `<ellipse cx="0" cy="${-h - 28}" rx="19" ry="24" transform="rotate(${i * 72} 0 ${-h})" fill="${c}" ${ol(5)}/>`).join('')}<circle cy="${-h}" r="16" fill="${core}" ${ol(5)}/>`;
+
+export const ichigo = (h = 120) => `<rect x="-50" y="${-h - 50}" width="100" height="${h + 56}" fill="transparent"/><path d="M0 0v${-h}" fill="none" stroke="#5fae5c" stroke-width="11" stroke-linecap="round"/><path d="M0 -20q-40 -4 -46 -36q38 0 46 36q4 -36 44 -40q-2 34 -44 40" fill="#7cc06a" ${ol(5)}/><path d="M0 ${-h + 46}c-26 -10 -46 -36 -40 -62c6 -22 74 -22 80 0c6 26 -14 52 -40 62z" fill="#ef5b52" ${ol()}/><path d="M-18 ${-h - 6}v6M4 ${-h + 2}v6M20 ${-h - 8}v6M-8 ${-h + 18}v6M14 ${-h + 18}v5" stroke="#ffe08a" stroke-width="6" stroke-linecap="round"/><path d="M-32 ${-h - 28}q14 12 32 4q18 8 32 -4q-12 -14 -32 -12q-20 -2 -32 12z" fill="#7cc06a" ${ol(5)}/>`;
+
+/** 落ち葉。n: 0 まるごと / 1 かじった / 2 つちに なった */
+export const ochiba = (n = 0, c = '#e59a4a') => n === 2
+  ? `<path d="M-56 6q10 -40 56 -40t56 40z" fill="#6b4a32" ${ol(6)}/><path d="M-22 -8h12M8 -16h14M24 -2h10" stroke="#a57b52" stroke-width="7" stroke-linecap="round"/>`
+  : `<rect x="-70" y="-60" width="140" height="80" fill="transparent"/><path d="M-62 -6q22 -54 78 -46q38 4 46 24q-22 38 -70 36q-34 0 -54 -14z" fill="${c}" ${ol(6)}/><path d="M-78 2q60 -34 116 -34M-24 -18l-6 -18M4 -26l8 20" fill="none" stroke="#b8703a" stroke-width="6" stroke-linecap="round"/>${n ? `<circle cx="42" cy="-46" r="20" fill="#a77a50"/><circle cx="-18" cy="6" r="16" fill="#a77a50"/><circle cx="10" cy="-52" r="12" fill="#a77a50"/>` : ''}`;
+
+export const kusa = (c = '#5fae5c') => `<rect x="-62" y="-80" width="124" height="90" fill="transparent"/><path d="M-50 4q-10 -40 -26 -52q32 0 40 26q-2 -34 -6 -56q26 14 32 48q2 -40 20 -58q10 28 4 56q14 -26 40 -30q-18 20 -20 66z" fill="${c}" ${ol(6)}/>`;
+
+export const ishi = (w = 1) => `<g transform="scale(${w} 1)"><path d="M-110 0c-10 -60 30 -104 96 -100c70 -4 130 40 122 100z" fill="#b7b4b8" ${ol(8)}/><path d="M-66 -58q16 -20 42 -22M30 -28h30M-40 -22h20" fill="none" stroke="#908d94" stroke-width="8" stroke-linecap="round"/></g>`;
+
+export const maruta = () => `<rect x="-130" y="-84" width="250" height="84" rx="30" fill="#a8784f" ${ol(8)}/><path d="M-70 -58h70M-20 -30h84" stroke="#84592f" stroke-width="8" stroke-linecap="round"/><ellipse cx="112" cy="-42" rx="28" ry="42" fill="#efd3a3" ${ol(8)}/><ellipse cx="112" cy="-42" rx="12" ry="20" fill="none" stroke="#c79a5e" stroke-width="6"/><path d="M-120 -84q30 -20 60 0q26 -16 50 0" fill="#7cc06a" ${ol(6)}/>`;
+
+export const ari = () => `<path d="M-20 0l-6 16M0 0v16M20 0l6 16" ${ol(5)}/><circle cx="-26" cy="-4" r="14" fill="${LINE}"/><circle r="10" fill="${LINE}"/><ellipse cx="26" cy="-4" rx="18" ry="14" fill="${LINE}"/><circle cx="-30" cy="-7" r="4" fill="#fff"/><path d="M-34 -16l-10 -12" ${ol(4)}/>`;
+
+/** むしめがね。(0,0) がレンズのまん中 */
+export const mushimegane = () => `<path d="M62 62l78 84" ${ol(36)}/><path d="M68 68l70 76" stroke="#ef6b52" stroke-width="20" stroke-linecap="round"/><circle r="92" fill="#fff" fill-opacity=".28" ${ol(24)}/><circle r="92" fill="none" stroke="#fdd15c" stroke-width="11"/><path d="M-56 -30q14 -28 42 -34" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>`;
+
+/** ミミズ：穴から顔を出す。(0,0) が穴 */
+export const mimizu = (mood = 'smile') => `
+  <path d="M-32 30v-92c0 -46 64 -46 64 0v92z" fill="#f2a0a4" ${ol(8)}/>
+  <path d="M-32 -16h64M-32 6h64" stroke="#df8088" stroke-width="6"/>
+  <g transform="translate(0 -58) scale(.72)">${face(mood)}</g>`;

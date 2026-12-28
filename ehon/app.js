@@ -1,17 +1,22 @@
 // 全体の流れ：島 → ほんを よむ → なかまが来る → （任意）なかまの「やってみよう」→ もらった家具を置く
-import book from './book.js';
-import { at, bowl, okome, table } from './art.js';
+import gohan from './books/gohan.js';
+import ikimono from './books/ikimono.js';
 import { snd, speak, hush, setOn, isOn } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
-const NAMES = { okome: 'ごはんちゃん', nouka: 'のうかさん' };
+// 本を増やすときは、books/ に1ファイル足して ここに並べる
+const BOOKS = [gohan, ikimono];
+let book = BOOKS[0];
+const home = (id) => BOOKS.find((b) => b.friends.includes(id)); // その なかまが 出てくる本
 const KEY = 'ehon-v1';
 
 // ---------- 保存（この端末の中だけ） ----------
-const fresh = () => ({ read: {}, friends: [], bond: {}, asked: '', gifts: 0, bag: {}, placed: [], days: 0, sound: true });
+const fresh = () => ({ read: {}, friends: [], bond: {}, asked: {}, gifts: 0, bag: {}, placed: [], days: 0, sound: true });
 let S = fresh();
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* 保存できない端末でも遊べる */ }
 S.friends = S.friends.map((id) => (id === 'nokosare' ? 'nouka' : id)); // 最初の試作の記録を引きつぐ
+if (typeof S.asked === 'string') S.asked = { okome: S.asked };
+S.friends = S.friends.filter(home);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 同上 */ } };
 const today = () => { const d = new Date(); d.setDate(d.getDate() + S.days); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 setOn(S.sound);
@@ -27,8 +32,9 @@ function giftOrder() {
 }
 const nextGift = () => { const k = GIFTS[S.gifts % GIFTS.length], g = G(k); return { k, n: g.small ? 3 : 1, name: g.name }; };
 const give = (k, n) => { S.bag[k] = (S.bag[k] || 0) + n; };
-const canAsk = () => S.friends.includes(book.ask.who) && S.asked !== today();
-const refresh = () => isle?.setMark(book.ask.who, canAsk());
+/** やってみようは、頼む なかまごとに 1日1回 */
+const canAsk = (id) => S.friends.includes(id) && home(id).ask.who === id && S.asked[id] !== today();
+const refresh = () => S.friends.forEach((id) => isle?.setMark(id, canAsk(id)));
 
 let toastT;
 function toast(text, ms = 2400) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, ms); }
@@ -44,31 +50,30 @@ $('card').addEventListener('click', (e) => { const b = e.target.closest('[data-d
 
 function shelf() {
   sheet(`<h2>どの ほんに する？</h2><div class="books">
-    <button data-do="read"><svg viewBox="300 60 600 450" preserveAspectRatio="xMidYMid slice">${table(400)}${at(600, 400, 0.95, okome('joy'))}${at(600, 460, 1.2, bowl(1))}</svg>ごはんのたび<small>${S.read.gohan ? 'なんどでも よめるよ' : book.aim}</small></button>
-    <button disabled><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><path fill="#a9d89a" d="M0 0h400v300H0z"/><path fill="#7cc06a" d="M0 190q100 -60 200 0t200 0v110H0z"/><circle cx="200" cy="140" r="62" fill="#fff" stroke="#6a4a3c" stroke-width="8"/><path d="M244 186l58 62" stroke="#6a4a3c" stroke-width="18" stroke-linecap="round"/></svg>いきものさがし<small>つくっているよ</small></button>
+    ${BOOKS.map((b) => `<button data-do="read|${b.id}"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">${b.cover()}</svg>${b.title}<small>${S.read[b.id] ? 'なんどでも よめるよ' : b.aim}</small></button>`).join('')}
   </div><div class="row"><button class="soft" data-do="close">とじる</button></div>`);
 }
-DO.read = () => { closeSheet(); openBook(); };
+DO.read = (id) => { closeSheet(); book = BOOKS.find((b) => b.id === id); openBook(); };
 
 function meetFriend(id) {
   isle?.hearts(id);
   snd('kira');
   const n = S.bond[id] || 0, meter = `<div class="meter" role="img" aria-label="なかよし ${Math.min(5, n)}">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
-  if (id === book.ask.who && canAsk()) {
+  const { ask, names, lines } = home(id);
+  if (canAsk(id)) {
     const g = nextGift();
-    speak(book.ask.line);
-    sheet(`<div class="side"><img alt="" src="${isle.shot(id)}"><div><h2>${NAMES[id]}</h2><p>${book.ask.line}</p><span class="prize"><img alt="" src="${isle.shot(g.k)}">${g.name}${g.n > 1 ? ' ×' + g.n : ''}</span></div></div>
-      <div class="row"><button class="soft" data-do="close">またこんど</button><button class="big" data-do="try">できたよ！</button></div>`);
+    speak(ask.line);
+    sheet(`<div class="side"><img alt="" src="${isle.shot(id)}"><div><h2>${names[id]}</h2><p>${ask.line}</p><span class="prize"><img alt="" src="${isle.shot(g.k)}">${g.name}${g.n > 1 ? ' ×' + g.n : ''}</span></div></div>
+      <div class="row"><button class="soft" data-do="close">またこんど</button><button class="big" data-do="try|${id}">${ask.yes}</button></div>`);
   } else {
-    const line = id === 'okome' ? (S.asked === today() ? 'きょうは ありがとう！ また あそぼうね' : 'ごはんを たべて げんき いっぱい！') : 'おこめを たいせつに そだてて いるよ';
+    const line = S.asked[id] === today() ? 'きょうは ありがとう！ また あそぼうね' : lines[id];
     speak(line);
-    sheet(`<div class="side"><img alt="" src="${isle.shot(id)}"><div><h2>${NAMES[id]}</h2><p>${line}</p>${meter}</div></div><div class="row"><button data-do="again">ほんを もういちど</button><button class="soft" data-do="close">またね</button></div>`);
+    sheet(`<div class="side"><img alt="" src="${isle.shot(id)}"><div><h2>${names[id]}</h2><p>${line}</p>${meter}</div></div><div class="row"><button data-do="read|${home(id).id}">ほんを もういちど</button><button class="soft" data-do="close">またね</button></div>`);
   }
 }
-DO.again = DO.read;
 
-DO.try = () => {
-  sheet(`<h2>ぎゅっと おしてね</h2><p>${book.ask.label}</p><button id="stamp">ぎゅっ</button><div class="row"><button class="soft" data-do="close">もどる</button></div>`);
+DO.try = (who) => {
+  sheet(`<h2>ぎゅっと おしてね</h2><p>${home(who).ask.label}</p><button id="stamp">ぎゅっ</button><div class="row"><button class="soft" data-do="close">もどる</button></div>`);
   const b = $('stamp');
   let timer;
   const down = (e) => { e.preventDefault(); if (timer) return; b.classList.add('hold'); snd('pon'); timer = setTimeout(done, 1100); };
@@ -77,16 +82,16 @@ DO.try = () => {
     ['pointerdown', 'keydown'].forEach((n) => b.removeEventListener(n, down));
     ['pointerup', 'pointerleave', 'pointercancel', 'keyup'].forEach((n) => b.removeEventListener(n, up));
     b.classList.add('done'); b.textContent = 'できた！'; snd('stamp');
-    if (canAsk()) thanks();
+    if (canAsk(who)) thanks(who);
   }
   ['pointerdown', 'keydown'].forEach((n) => b.addEventListener(n, down));
   ['pointerup', 'pointerleave', 'pointercancel', 'keyup'].forEach((n) => b.addEventListener(n, up));
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 };
-function thanks() {
-  const g = nextGift(), who = book.ask.who;
+function thanks(who) {
+  const g = nextGift();
   give(g.k, g.n);
-  S.gifts++; S.asked = today(); S.bond[who] = (S.bond[who] || 0) + 1;
+  S.gifts++; S.asked[who] = today(); S.bond[who] = (S.bond[who] || 0) + 1;
   save(); refresh();
   setTimeout(() => {
     snd('fan'); isle.hearts(who); speak('ありがとう！');
@@ -97,7 +102,7 @@ function thanks() {
 // ---------- かばん・おく ----------
 function bag() {
   const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && G(k));
-  sheet(`<h2>かばん</h2>${keys.length ? `<div class="bag">${keys.map((k) => `<button data-do="place|${k}"><img alt="" src="${isle.shot(k)}">${G(k).name}${S.bag[k] > 1 ? `<b>${S.bag[k]}</b>` : ''}</button>`).join('')}</div>` : `<p>${S.friends.length ? 'ごはんちゃんに あうと、しまに おくものが もらえるよ' : 'ほんを よむと、なかまが くるよ'}</p>`}<div class="row"><button class="soft" data-do="close">とじる</button></div>`);
+  sheet(`<h2>かばん</h2>${keys.length ? `<div class="bag">${keys.map((k) => `<button data-do="place|${k}"><img alt="" src="${isle.shot(k)}">${G(k).name}${S.bag[k] > 1 ? `<b>${S.bag[k]}</b>` : ''}</button>`).join('')}</div>` : `<p>${S.friends.length ? '「！」の なかまに あうと、しまに おくものが もらえるよ' : 'ほんを よむと、なかまが くるよ'}</p>`}<div class="row"><button class="soft" data-do="close">とじる</button></div>`);
 }
 function placing(v) { $('hud').hidden = v; $('placebar').hidden = !v; }
 DO.place = (k) => { closeSheet(); isle.beginPlace(k); placing(true); toast('おきたい ところを さわってね', 3000); };
@@ -148,6 +153,16 @@ const a = {
   act(id, cls, ms = 700) { const e = el(id); if (!e) return; e.classList.remove(cls); void e.getBoundingClientRect(); e.classList.add(cls); setTimeout(() => e.classList.remove(cls), ms); },
   voice: (t) => speak(t),
   redraw: draw,
+  /** from から to へ とんでいく */
+  fly(id, from, to, ms, then) {
+    const me = token, t0 = performance.now();
+    (function step(now) {
+      if (me !== token) return;
+      const k = Math.min(1, Math.max(0, (now - t0) / ms)), e = k * k * (3 - 2 * k);
+      setPos(el(id)?.parentNode, from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e - Math.sin(k * Math.PI) * 70, 1);
+      if (k < 1) requestAnimationFrame(step); else then();
+    })(t0);
+  },
   tap(id) { if (id[0] === 'g' && spread.action) flyIn(+id.slice(1)); else if (spread.taps?.[id]) spread.taps[id](a); else spread.any?.(a, id); },
 };
 function fit() { const b = $('pic').getBoundingClientRect(); svg.setAttribute('viewBox', b.width / b.height < 1.2 ? '225 0 750 750' : '0 0 1200 750'); }
@@ -192,13 +207,22 @@ soundLabel();
 
 /** 読み終わって島へ：なかまと、絵本の舞台（たんぼ）が島に来る */
 function arrived() {
-  const first = !S.read.gohan;
-  S.read.gohan = (S.read.gohan || 0) + 1;
-  book.friends.forEach((id) => { if (!S.friends.includes(id)) S.friends.push(id); });
+  const first = !S.read[book.id], come = book.friends.filter((id) => !S.friends.includes(id));
+  S.read[book.id] = (S.read[book.id] || 0) + 1;
+  S.friends.push(...come);
   save();
   if (!isle) return;
-  if (first) { isle.showTanbo(); S.friends.forEach((id) => isle.addFriend(id, true)); isle.peek(-4.5, -2.6, 3); snd('fan'); toast(book.arrive, 4500); setTimeout(() => S.friends.forEach((id) => isle.hearts(id)), 3900); }
+  if (first) { isle.showStage(book.stage); tidy(); come.forEach((id, i) => isle.addFriend(id, i ? 1.3 : -1.3)); isle.peek(book.stage, 3); snd('fan'); toast(book.arrive, 4500); setTimeout(() => come.forEach((id) => isle.hearts(id)), 3900); }
   refresh();
+}
+
+/** 新しい舞台と 重なった家具は、かばんに しまう */
+function tidy() {
+  const hit = S.placed.filter((p) => isle.covered(p));
+  if (!hit.length) return;
+  hit.forEach((p) => give(p.k, 1));
+  S.placed = S.placed.filter((p) => !hit.includes(p));
+  save(); isle.setPlaced(S.placed);
 }
 
 // さわる・はこぶ
@@ -210,10 +234,22 @@ svg.addEventListener('pointerdown', (e) => {
   touched = Date.now();
   const id = e.target.closest?.('[data-h]')?.dataset.h;
   if (spread.action) { held = true; moved = 0; startAt = pt(e); try { svg.setPointerCapture(e.pointerId); } catch { /* なくても動く */ } drag(e); if (id === 'kid') a.tap('kid'); return; }
+  if (spread.lens) { peering = true; try { svg.setPointerCapture(e.pointerId); } catch { /* なくても動く */ } peer(e); return; }
   startAt = pt(e);
   lastId = id; sweeping = !!spread.sweep;
   if (id) a.tap(id);
 });
+// むしめがね：ゆびに ついてきて、ちかづくと みつかる
+let peering = false;
+function peer(e) {
+  const p = pt(e);
+  touched = Date.now();
+  st.lens = p;
+  q('.lens')?.setAttribute('transform', `translate(${p[0]} ${p[1]})`);
+  spread.spots.forEach(([x, y], i) => { const near = Math.hypot(x - p[0], y - p[1]) < 88; if (near && (!st.got['z' + i] || e.type === 'pointerdown')) a.tap('z' + i); });
+}
+svg.addEventListener('pointermove', (e) => { if (peering && spread.lens && !miteOn) peer(e); });
+['pointerup', 'pointercancel'].forEach((n) => addEventListener(n, () => { peering = false; }));
 // ゆびを すべらせても、つぎつぎ さわれる（うえる・ぬく・かる）
 let sweeping = false, lastId = null;
 svg.addEventListener('pointermove', (e) => {
@@ -279,6 +315,7 @@ async function mite() {
     if (!miteOn) return;
     show(i);
     const me = token;
+    st.demo = true;
     for (const [t, id] of spread.demo || []) later(t * 1000 + 500, () => { if (me === token) a.tap(id); });
     await wait(sec);
     if (me !== token) return; // 途中でとじた
@@ -293,9 +330,12 @@ async function mite() {
 // ---------- おうちの方へ ----------
 function parents() {
   sheet(`<h2>おうちの方へ</h2><div class="notes">
-    <h3>この絵本で伝えたいこと</h3><p>ごはんは体と頭の元気のもとです。そのごはんが食卓に届くまでに、たくさんの人が働いています。それを知って、ありがとうの気持ちで残さず食べよう、というお話です。失敗はなく、さわらずにめくっても最後まで読めます。</p>
-    <h3>ごはんのこと</h3><p>お米の主な栄養は炭水化物で、体と脳を動かすエネルギーになります。はじめに少なめによそい、足りなければおかわりにすると、「残さず食べられた」を味わいやすくなります。アレルギーや体調のすぐれない日は、無理に食べさせないでください。</p>
-    <h3>やってみよう</h3><p>島のごはんちゃんが1日1回だけ声をかけます。しなくても、物語も島も変わりません。できたかどうかは自己申告です。</p>
+    <h3>この絵本について</h3><p>失敗はなく、さわらずにめくっても最後まで読めます。</p>
+    <h3>「ごはんのたび」で伝えたいこと</h3><p>ごはんは体と頭の元気のもとです。そのごはんが食卓に届くまでに、たくさんの人が働いています。それを知って、ありがとうの気持ちで残さず食べよう、というお話です。</p>
+    <p>お米の主な栄養は炭水化物で、体と脳を動かすエネルギーになります。はじめに少なめによそい、足りなければおかわりにすると、「残さず食べられた」を味わいやすくなります。アレルギーや体調のすぐれない日は、無理に食べさせないでください。</p>
+    <h3>「いきものさがし」で伝えたいこと</h3><p>小さな生き物にも大事な仕事があり、みんなつながっています。だから、そっと見て、そっと元に戻そう、というお話です。</p>
+    <p>外で探すときは、大人がいっしょに見守ってください。ハチや毛虫、知らない生き物にはさわらず、見るだけにします。土や生き物にさわったら手を洗います。冬は虫が少ないので、鳥や木の芽を探すのもおすすめです。</p>
+    <h3>やってみよう</h3><p>島のごはんちゃんとミツケルが、それぞれ1日1回だけ声をかけます。しなくても、物語も島も変わりません。できたかどうかは自己申告です。</p>
     <h3>記録</h3><p>遊んだ記録は、この端末のブラウザの中だけに保存されます。広告・課金はありません。</p>
     <h3>試作の確認用</h3><p>「つぎの日にする」で、やってみようをもう一度ためせます。</p></div>
     <div class="row"><button class="soft" data-do="reset">はじめから</button><button class="blue" data-do="tomorrow">つぎの日にする</button><button data-do="close">とじる</button></div>`);
@@ -319,10 +359,11 @@ try {
   S.placed = S.placed.filter((p) => G(p.k));
   isle.setPlaced(S.placed);
   S.friends.forEach((id) => isle.addFriend(id));
-  if (S.read.gohan) isle.showTanbo();
+  BOOKS.forEach((b) => { if (S.read[b.id]) isle.showStage(b.stage); });
+  tidy();
   refresh();
   $('wait').remove();
-  if (!S.read.gohan) toast('ほんを さわってみてね', 4000);
+  if (!S.friends.length) toast('ほんを さわってみてね', 4000);
 } catch (e) {
   console.error(e);
   $('wait').textContent = 'この端末では しまが だせませんでした。ほんは よめます。';

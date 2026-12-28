@@ -7,7 +7,7 @@
 // 伝えたいこと：ごはんは げんきの もと。食卓に届くまでに たくさんの人が がんばっている。だから のこさず たべようね。
 // 農家さんの仕事は 子どもが自分の手でやる（うえる・ぬく・かる）。大変さは ことばでなく手でわかるように。
 // 途中でやめても、さわらなくても 先へめくれる。
-import { at, field, bowl, wan, soup, chopsticks, okome, nouka, person, weed, taba, fukuro, machine, truck, shop, power, sun, cloud, ine, kid, grain, cat, table, LINE } from './art.js';
+import { at, field, bowl, wan, soup, chopsticks, okome, nouka, person, weed, taba, fukuro, machine, truck, shop, power, sun, cloud, ine, kid, grain, cat, table, LINE } from '../art.js';
 
 const HOME = [[355, 500], [405, 462], [420, 530], [470, 490], [480, 550], [535, 462], [545, 525], [595, 498]];
 const PAD = [[345, 570], [515, 570], [685, 570], [855, 570], [345, 700], [515, 700], [685, 700], [855, 700]];
@@ -24,7 +24,12 @@ export default {
   id: 'gohan',
   title: 'ごはんのたび',
   aim: 'ごはんを つくる ひとの おはなし',
+  // 本だなの表紙（400×300）
+  cover: () => `<g transform="translate(-200 -40) scale(.667)">${table(400)}${at(600, 400, 0.95, okome('joy'))}${at(600, 460, 1.2, bowl(1))}</g>`,
   friends: ['okome', 'nouka'],
+  names: { okome: 'ごはんちゃん', nouka: 'のうかさん' },
+  lines: { okome: 'ごはんを たべて げんき いっぱい！', nouka: 'おこめを たいせつに そだてて いるよ' },
+  stage: 'tanbo',
   arrive: 'ごはんちゃんと のうかさんが きた！',
   highlights: [[3, 5], [4, 6], [6, 5.5], [9, 6], [10, 6.5]],
   spreads: [
@@ -218,5 +223,5 @@ export default {
   // みてみて のあと、親子で話すひとこと
   talk: 'ごはんは、だれが がんばって つくって くれたかな？',
   // やってみよう（任意）：島で ごはんちゃんが 1日1回だけ頼む
-  ask: { who: 'okome', line: 'きょうの ごはん、のこさず たべて ぴかぴかに できた？', label: 'ごちそうさま' },
+  ask: { who: 'okome', line: 'きょうの ごはん、のこさず たべて ぴかぴかに できた？', label: 'ごちそうさま', yes: 'できたよ！' },
 };
