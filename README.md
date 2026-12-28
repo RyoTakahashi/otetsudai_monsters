@@ -5,6 +5,8 @@
 
 - 公開版：https://ryotakahashi.github.io/otetsudai_monsters/ （`main` へのプッシュで自動デプロイ）
 - 旧プロトタイプ（1体育成・自立/お手伝い中心）：ブランチ `v0-prototype`
+- いまの試作（さわれる絵本＋3Dの島）：[`ehon/`](ehon/README.md)
+- Unity版：[`unity/`](unity/README.md)
 
 ## 起動
 

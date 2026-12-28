@@ -1,0 +1,84 @@
+:root{color-scheme:light;--ink:#5b3f33;--paper:#fffaf0;--red:#ef6b52;--blue:#5b9fd6;--soft:#f1e4cd;--pink:#ee7c98}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#a5dcf2;color:var(--ink);font:700 18px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:#fff;border:0;cursor:pointer;background:#c08a56;border-radius:22px;padding:10px 20px;min-height:52px;box-shadow:0 5px 0 rgb(70 40 20/.28);transition:transform .08s}
+button:active{transform:translateY(4px) scale(.97)}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.big{background:var(--red);font-size:24px;font-weight:900;min-height:66px;padding:12px 28px}
+.blue{background:var(--blue)}.soft{background:var(--soft);color:var(--ink)}
+.small{background:rgb(255 255 255/.85);color:var(--ink);font-size:14px;min-height:44px;padding:6px 14px;box-shadow:none}
+#island,#sea,#marks,#reader,#sheet{position:fixed;inset:0}
+#sea{width:100%;height:100%;touch-action:none;display:block}
+#marks{pointer-events:none;overflow:hidden}
+.mark{position:absolute;left:0;top:0;width:46px;height:46px;margin:-46px 0 0 -23px;border-radius:50% 50% 50% 12%;background:var(--red);color:#fff;font:900 28px/46px sans-serif;text-align:center;border:3px solid #fff}
+.heart{position:absolute;width:26px;height:26px;animation:up 1.4s ease-out forwards}
+#wait{position:fixed;inset:auto 0 45%;text-align:center;margin:0}
+#hud{position:fixed;right:18px;top:18px;display:grid;gap:14px;justify-items:end}
+#placebar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:12px;background:rgb(255 255 255/.92);padding:12px 14px 16px;border-radius:30px;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:122px;transform:translateX(-50%);margin:0;background:#fff;border-radius:99px;padding:10px 26px;font-size:20px;white-space:nowrap;pointer-events:none;max-width:94vw;box-shadow:0 4px 14px rgb(70 40 20/.2)}
+
+/* 絵本 */
+#reader{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#fdeccb}
+#pic{overflow:hidden;position:relative}
+#page{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none}
+#page.flip{animation:flip .38s ease-out}#page.back{animation:flipb .38s ease-out}
+#talk{position:relative;z-index:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 18px 16px;background:var(--paper);border-top:6px solid #e9cf9f}
+#words{text-align:center}#say{margin:0;font-size:clamp(21px,3.1vw,34px);font-weight:900;line-height:1.45;text-wrap:balance}
+#say,#after p,#card h2,#card p:not(.notes p),.bag button,.prize{word-break:keep-all;overflow-wrap:anywhere}
+.turn{width:74px;height:74px;border-radius:50%;padding:0;font-size:30px;background:var(--red)}#r-prev{background:var(--soft);color:var(--ink)}
+.turn.word{width:auto;border-radius:26px;padding:0 20px;font-size:20px}
+.turn[disabled]{visibility:hidden}
+.round{position:absolute;z-index:2;top:14px;width:58px;height:58px;border-radius:50%;padding:0;background:rgb(255 255 255/.9);color:var(--ink);font-size:28px;box-shadow:none}
+#r-close{right:14px}#r-sound{left:14px;font-size:15px}
+#mite{position:absolute;z-index:2;top:20px;left:50%;transform:translateX(-50%);background:var(--pink);color:#fff;border-radius:99px;padding:6px 26px;font-size:22px}
+#after{display:grid;gap:12px;justify-items:center;margin-top:8px}
+#after p{margin:0;background:#e8f4d9;border-radius:20px;padding:10px 20px;font-size:clamp(17px,2.2vw,23px)}
+#after small{display:block;font-size:14px;font-weight:500}
+#after div{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#talk.end{grid-template-columns:minmax(0,1fr)}#talk.end .turn{display:none}
+#page .title{font:900 104px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;fill:#ef6b52;stroke:#fff;stroke-width:22px;paint-order:stroke;stroke-linejoin:round}
+#page .word{font:900 50px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;fill:#5b3f33;stroke:#fff;stroke-width:13px;paint-order:stroke;stroke-linejoin:round;pointer-events:none;animation:word 1.7s ease-out forwards;transform-box:fill-box;transform-origin:center}
+#page .star{pointer-events:none;animation:star 1.3s ease-out forwards;transform-box:fill-box;transform-origin:center}
+#page g[class],#page path[class]{transform-box:fill-box;transform-origin:50% 100%}
+#page .h{cursor:pointer}
+.steam{opacity:0}.steamy .steam{animation:steam 2.6s ease-out}.rain{opacity:0}.raining .rain{animation:show 1.6s}.raining .rain path{animation:drop .45s linear infinite}
+.blink{animation:blink 4.2s infinite;transform-origin:center!important}
+.peek{transform:translateY(-6px);transition:transform .5s cubic-bezier(.3,1.7,.5,1)}.up .peek{transform:translateY(-64px)}
+.peek2{transform:translateY(150px);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}.peek2.up{transform:none}
+.boing{animation:boing .5s}.jump{animation:jump .7s}.shiver{animation:shiver .9s}.sway{animation:sway .9s}.click .ha{animation:clickA .3s 3}.click .hb{animation:clickB .3s 3}
+.grow{animation:grow .55s cubic-bezier(.3,1.6,.5,1)}.float{animation:float 3s ease-in-out infinite}.flutter{animation:float 2s ease-in-out infinite}.flutter .flap{animation:flap .3s infinite alternate;transform-origin:center!important}
+.loop{animation:loop 1.6s!important}.hint{animation:hint .8s}.munch .mouth,.open .mouth{animation:munch .35s 2;transform-origin:50% 40%!important}.open .mouth{animation:none;transform:scale(1.35)}
+@keyframes boing{25%{transform:scale(1.1,.88)}55%{transform:scale(.94,1.08)}80%{transform:scale(1.03,.98)}}
+@keyframes jump{20%{transform:scale(1.1,.86)}50%{transform:translateY(-60px) scale(.95,1.06)}80%{transform:scale(1.07,.92)}}
+@keyframes shiver{20%,60%{transform:translateX(-7px) scaleY(.97)}40%,80%{transform:translateX(7px) scaleY(.95)}}
+@keyframes sway{25%{transform:rotate(9deg)}65%{transform:rotate(-8deg)}}
+@keyframes grow{0%{transform:scale(.6)}}@keyframes float{50%{transform:translateY(-16px)}}@keyframes flap{to{transform:scaleX(.45)}}
+@keyframes loop{30%{transform:translate(-120px,60px)}60%{transform:translate(-40px,150px)}}
+@keyframes hint{30%{transform:scale(1.07) rotate(-2deg)}65%{transform:scale(1.05) rotate(2deg)}}
+@keyframes clickA{50%{transform:rotate(7deg)}}@keyframes clickB{50%{transform:rotate(-7deg)}}
+@keyframes steam{20%{opacity:.95}100%{opacity:0;transform:translateY(-46px)}}@keyframes show{0%,80%{opacity:1}}@keyframes drop{to{transform:translate(-22px,90px)}}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes munch{50%{transform:scale(.7,.35)}}
+@keyframes word{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.1)}25%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-34px)}}
+@keyframes star{0%{transform:scale(0)}35%{transform:translate(calc(var(--x)*.7),calc(var(--y)*.7)) scale(1)}100%{transform:translate(var(--x),var(--y)) scale(0)}}
+@keyframes flip{0%{transform:translateX(16%);opacity:.2}}@keyframes flipb{0%{transform:translateX(-16%);opacity:.2}}
+@keyframes up{0%{opacity:1}100%{opacity:0;translate:0 -80px}}@keyframes pop{0%{transform:scale(.86)}60%{transform:scale(1.03)}}
+
+/* 札 */
+#sheet{display:grid;place-items:center;background:rgb(60 40 50/.4);padding:14px}
+#card{background:var(--paper);border-radius:34px;padding:22px 26px 26px;width:min(720px,100%);max-height:100%;overflow:auto;text-align:center;animation:pop .3s}
+#card h2{margin:0 0 6px;font-size:clamp(25px,4vw,34px);font-weight:900;line-height:1.3}#card p{margin:8px auto;font-size:19px;max-width:34em}
+#card .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+#card .side{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:20px;align-items:center;text-align:left}
+#card .side img,.pic1{width:100%;background:#fff;border-radius:26px;display:block}
+.prize{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:18px;padding:4px 16px 4px 6px;font-size:17px}.prize img{width:62px;height:62px}
+.books{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}.books button{padding:0 0 12px;background:#fff;color:var(--ink);overflow:hidden;font-size:20px;display:grid;gap:8px}.books svg{width:100%;aspect-ratio:4/3;display:block}.books small{font-size:14px;color:#a0684c}.books [disabled]{opacity:.6;cursor:default}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;margin-top:12px;max-height:52vh;overflow:auto;padding:4px}.bag button{background:#fff;color:var(--ink);padding:4px 4px 8px;font-size:14px;line-height:1.25;position:relative;display:grid;justify-items:center;align-content:start}.bag img{width:84px;height:84px}.bag b{position:absolute;right:4px;top:4px;background:var(--red);color:#fff;border-radius:99px;min-width:30px;padding:3px 6px}
+.meter{display:flex;gap:6px;justify-content:center}.meter i{width:26px;height:26px;background:#eadcc4;clip-path:path("M13 24C-6 11 3 0 13 7C23 0 32 11 13 24Z")}.meter i.on{background:var(--pink)}
+#stamp{padding:0;white-space:nowrap;width:210px;height:210px;border-radius:50%;margin:16px auto 4px;display:block;font-size:36px;font-weight:900;touch-action:none;background:var(--red);box-shadow:none;border:16px solid #fff;outline:14px solid #f6d3c2;position:relative}
+#stamp.hold{outline-color:var(--red);transition:outline-color 1.1s linear,transform 1.1s;transform:scale(.9)}#stamp.done{outline-color:#8ccb6e;background:#8ccb6e}
+.notes{text-align:left;font-weight:500;font-size:16px}.notes h3{margin:14px 0 2px;font-size:18px}.notes p{font-size:16px!important;margin:2px 0!important;max-width:none!important}
+@media(orientation:portrait){#talk:not(.end){grid-template-columns:1fr 1fr;padding-bottom:24px}#words{grid-column:1/-1;grid-row:1;min-height:92px;display:grid;align-content:center}#r-next{justify-self:end}#say{font-size:26px}.books{gap:12px}}
+@media(max-width:520px){#card .side{grid-template-columns:1fr;text-align:center}#card .side img{max-width:170px;margin:auto}#toast{font-size:17px}#placebar button{padding-inline:16px}}
+@media(max-height:480px){#talk{padding:8px 14px 10px}.turn{width:58px;height:58px}#words{min-height:0}#say{font-size:22px}#after{gap:8px;margin-top:4px}#after p{padding:5px 16px;font-size:16px}#card{padding:14px 20px 18px}#stamp{width:140px;height:140px;font-size:26px}#hud{top:10px;gap:9px}.books svg{height:150px;aspect-ratio:auto}.books button{gap:2px;padding-bottom:6px;line-height:1.35}#card .row{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){.blink,.float,.flutter,.flutter .flap,.hint{animation:none!important}#page.flip,#page.back,#card{animation:none}}

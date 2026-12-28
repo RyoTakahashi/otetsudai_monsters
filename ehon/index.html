@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ごはんのたび</title>
+<meta name="claude:search" content="3〜6歳向けの、さわれる絵本とちいさな3Dの島。「ごはんのたび」をめくって、おこめや のこされ をさわり、おはしで ごはんを たべると、なかまが島に来る。島では家具や小物を置いて遊べる。やわらかい色の手描き風の絵本アプリの試作。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="island"><canvas id="sea" aria-label="しま"></canvas><div id="marks"></div></main>
+<p id="wait">しまを よういしているよ…</p>
+
+<nav id="hud">
+  <button id="b-book" class="big">ほんを よむ</button>
+  <button id="b-bag">かばん</button>
+  <button id="b-parent" class="small">おうちの方へ</button>
+</nav>
+
+<div id="placebar" hidden>
+  <button id="p-stop" class="soft">おわる</button>
+  <button id="p-turn" class="blue">まわす</button>
+  <button id="p-ok" class="big">おく！</button>
+</div>
+
+<section id="reader" hidden aria-label="絵本">
+  <div id="pic"><svg id="page" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div id="mite" hidden>みてみて</div>
+  <button id="r-close" class="round" aria-label="ほんを とじる">×</button>
+  <button id="r-sound" class="round" aria-label="おと"></button>
+  <div id="talk">
+    <button id="r-prev" class="turn" aria-label="まえへ">◀</button>
+    <div id="words"><p id="say"></p><div id="after" hidden></div></div>
+    <button id="r-next" class="turn" aria-label="つぎへ">▶</button>
+  </div>
+</section>
+
+<div id="sheet" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
+<p id="toast" role="status" hidden></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

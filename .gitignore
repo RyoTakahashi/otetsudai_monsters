@@ -26,3 +26,6 @@ dist-ssr
 # tools/core-tests（dotnet test）の出力
 tools/core-tests/bin/
 tools/core-tests/obj/
+
+tools/export-goods/bin/
+tools/export-goods/obj/
