@@ -22,7 +22,7 @@ const face = (mood, y = 0, w = 22) => {
   return `<ellipse cx="${-w - 17}" cy="${y + 15}" rx="11" ry="7" fill="#f7a9a0" opacity=".8"/><ellipse cx="${w + 17}" cy="${y + 15}" rx="11" ry="7" fill="#f7a9a0" opacity=".8"/>${eye}${mouth}`;
 };
 
-/** おこめ：足もとが (0,0)。高さ約 190。頭の葉が はえかわる部位 */
+/** ごはんちゃん：足もとが (0,0)。高さ約 190。頭の葉が はえかわる部位 */
 export const okome = (mood = 'smile') => `
   <path d="M-34 -8q-6 12 -20 9M34 -8q6 12 20 9" fill="none" ${ol(9)}/>
   <path d="M0 -168q-10 -34 -44 -30q4 32 44 30q4 -40 40 -46q6 36 -40 46" fill="#8ccb6e" ${ol()}/>
@@ -30,20 +30,6 @@ export const okome = (mood = 'smile') => `
   <path d="M42 -128c12 26 14 70 -4 102" fill="none" stroke="#ecdfc4" stroke-width="13" stroke-linecap="round"/>
   <path class="armL" d="M-58 -66q-24 4 -30 22" fill="none" ${ol(9)}/><path class="armR" d="M58 -66q24 4 30 22" fill="none" ${ol(9)}/>
   ${face(mood, -88)}`;
-
-/** のこされ：おさらの はしに のこった ごはんつぶの かたまり */
-export const nokosare = (mood = 'sad', glow = false) => `
-  ${glow ? '<circle cy="-52" r="128" fill="#ffe9a0" opacity=".55"/><circle cy="-52" r="96" fill="#fff3c4" opacity=".8"/>' : ''}
-  <path d="M-8 -104q-12 -${mood === 'sad' ? 6 : 34} -32 -${mood === 'sad' ? 2 : 28}M4 -104q8 -${mood === 'sad' ? 12 : 40} 28 -${mood === 'sad' ? 0 : 34}" fill="none" ${ol(8)}/>
-  <path d="M-78 -8c-22 -18 -14 -50 8 -56c-2 -28 28 -46 50 -36c16 -18 52 -12 58 10c28 -4 46 26 34 46c16 16 4 40 -18 40h-112c-8 0 -14 -1 -20 -4z" fill="${glow ? '#fffbe6' : '#f6ead2'}" ${ol(8)}/>
-  <path d="M-52 -78q8 -8 18 -4M46 -76q10 0 14 10M-62 -28q4 10 14 11M52 -20q12 -2 14 -12" fill="none" stroke="#dcc9a4" stroke-width="6" stroke-linecap="round"/>
-  ${face(mood, -54, 20)}`;
-
-/** ミミズ：穴から顔を出す。(0,0) が穴 */
-export const mimizu = (mood = 'smile') => `
-  <path d="M-32 30v-92c0 -46 64 -46 64 0v92z" fill="#f2a0a4" ${ol(8)}/>
-  <path d="M-32 -16h64M-32 6h64" stroke="#df8088" stroke-width="6"/>
-  <g transform="translate(0 -58) scale(.72)">${face(mood)}</g>`;
 
 /** ごはんちゃわん。(0,0) がまん中。湯気は .steam */
 export const bowl = (full = 1, c = '#7cb7dd') => `
@@ -61,8 +47,6 @@ export const soup = () => `
 /** おはし。(0,0) が先 */
 export const chopsticks = () => `<g class="ha"><path d="M-6 0L-60 -270" ${ol(24)}/><path d="M-6 0L-60 -270" stroke="#e8685f" stroke-width="12" stroke-linecap="round"/><path d="M-50 -220l-10 -50" stroke="#fbd46a" stroke-width="12" stroke-linecap="round"/></g>
   <g class="hb"><path d="M6 0L10 -276" ${ol(24)}/><path d="M6 0L10 -276" stroke="#e8685f" stroke-width="12" stroke-linecap="round"/><path d="M9 -226l1 -50" stroke="#fbd46a" stroke-width="12" stroke-linecap="round"/></g>`;
-
-export const plate = (rx = 170) => `<ellipse cy="10" rx="${rx}" ry="${rx * 0.34}" fill="#d9c7ab"/><ellipse rx="${rx}" ry="${rx * 0.32}" fill="#fffdf6" ${ol(8)}/><ellipse rx="${rx * 0.72}" ry="${rx * 0.2}" fill="none" stroke="#a9d0e6" stroke-width="8"/>`;
 
 export const sun = () => `<g class="rays" stroke="#f6b23c" stroke-width="13" stroke-linecap="round">${[...Array(10)].map((_, i) => { const a = i * Math.PI / 5; return `<path d="M${Math.cos(a) * 86} ${Math.sin(a) * 86}L${Math.cos(a) * 112} ${Math.sin(a) * 112}"/>`; }).join('')}</g><circle r="70" fill="#fdd15c" ${ol(8)}/>${face('smile', -4)}`;
 
@@ -88,8 +72,50 @@ export const kid = () => `<path d="M-150 210c10 -76 80 -96 150 -96s140 20 150 96
 
 export const grain = () => `<circle r="44" fill="transparent"/><ellipse rx="17" ry="25" transform="rotate(32)" fill="#fffdf3" ${ol(5)}/><path d="M2 -10q8 8 4 18" stroke="#e6d8ba" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
-export const butterfly = () => `<circle r="60" fill="transparent"/><g class="flap"><path d="M0 0c-20 -46 -64 -40 -54 -6c-22 26 30 44 54 6z" fill="#f7a94d" ${ol(6)}/><path d="M0 0c20 -46 64 -40 54 -6c22 26 -30 44 -54 6z" fill="#fbd46a" ${ol(6)}/></g><path d="M0 -18v36" ${ol(9)}/>`;
-
 export const cat = () => `<path d="M-70 0c-14 -70 6 -108 70 -108s84 38 70 108z" fill="#f3b765" ${ol(8)}/><path d="M-56 -88l-6 -48l42 26M56 -88l6 -48l-42 26" fill="#f3b765" ${ol(8)}/><path d="M66 -10q52 0 40 -54" fill="none" ${ol(24)}/><path class="tail" d="M66 -10q52 0 40 -54" fill="none" stroke="#f3b765" stroke-width="11" stroke-linecap="round"/><path d="M-10 -104v16M10 -104v16" stroke="#d98f3a" stroke-width="7" stroke-linecap="round"/><g transform="translate(0 -56)">${face('smile')}</g>`;
 
 export const table = (y = 480) => field(-900, 900 + y, '#fdeccb') + `<g fill="#fbe0ae">${[...Array(24)].map((_, i) => `<circle cx="${-1100 + i * 145}" cy="${70 + (i % 2) * 130}" r="24"/><circle cx="${-1040 + i * 145}" cy="${330 - (i % 2) * 40}" r="15"/>`).join('')}</g>` + field(y, 1400, '#e2a868') + field(y, 12, LINE) + field(y + 70, 7, '#cf9150') + field(y + 170, 7, '#cf9150') + field(y + 300, 7, '#cf9150');
+
+
+/** はたらく人・子ども。足もとが (0,0)、高さ約 270。hat: straw / cap / white / none */
+export const person = ({ hat = 'none', shirt = '#7cb7dd', pants = '#5b7fb5', mood = 'smile', apron = false, towel = false, sweat = false } = {}) => `
+  <path d="M-22 -50v44M22 -50v44" fill="none" stroke="${LINE}" stroke-width="42" stroke-linecap="round"/><path d="M-22 -50v44M22 -50v44" fill="none" stroke="${pants}" stroke-width="27" stroke-linecap="round"/>
+  <path class="armL" d="M-46 -112q-34 14 -36 50" fill="none" stroke="${LINE}" stroke-width="35" stroke-linecap="round"/><path class="armL" d="M-46 -112q-34 14 -36 50" fill="none" stroke="${shirt}" stroke-width="21" stroke-linecap="round"/>
+  <path class="armR" d="M46 -112q34 14 36 50" fill="none" stroke="${LINE}" stroke-width="35" stroke-linecap="round"/><path class="armR" d="M46 -112q34 14 36 50" fill="none" stroke="${shirt}" stroke-width="21" stroke-linecap="round"/>
+  <path d="M-52 -40c-4 -60 0 -92 52 -92s56 32 52 92z" fill="${shirt}" ${ol()}/>${apron ? `<path d="M-32 -110h64v74h-64z" fill="#fffdf3" ${ol(5)}/>` : ''}
+  <circle cy="-184" r="66" fill="#fbdcbf" ${ol(8)}/>
+  ${hat === 'none' ? `<path d="M-66 -182c-8 -58 34 -78 66 -76c40 -2 74 26 66 76c-12 -26 -24 -34 -34 -42c-24 18 -70 18 -98 42z" fill="#5a3d33" ${ol()}/>` : ''}
+  ${hat === 'straw' ? `<path d="M-46 -222q46 -78 92 0z" fill="#f4d58a" ${ol()}/><ellipse cy="-220" rx="104" ry="20" fill="#f4d58a" ${ol()}/><path d="M-44 -234q44 14 88 0" fill="none" stroke="#e8685f" stroke-width="10"/>` : ''}
+  ${hat === 'cap' ? `<path d="M-60 -210q4 -58 60 -56q56 -2 60 56z" fill="${pants}" ${ol()}/><path d="M-4 -210h92q-6 16 -40 14z" fill="${pants}" ${ol()}/>` : ''}
+  ${hat === 'white' ? `<path d="M-64 -204q-14 -58 64 -62q78 4 64 62z" fill="#fff" ${ol()}/>` : ''}
+  <g transform="translate(0 -178)">${face(mood)}</g>
+  ${towel ? `<path d="M-44 -128q44 26 88 0" fill="none" stroke="${LINE}" stroke-width="27" stroke-linecap="round"/><path d="M-44 -128q44 26 88 0" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/>` : ''}
+  ${sweat ? `<path d="M74 -196q-17 26 0 30q17 -4 0 -30zM-78 -170q-14 22 0 26q14 -4 0 -26z" fill="#7cc4ec" ${ol(4)}/>` : ''}`;
+export const nouka = (mood = 'smile', sweat = false) => person({ hat: 'straw', shirt: '#7cc06a', mood, towel: true, sweat });
+
+/** 田んぼの草。ひっこぬける */
+export const weed = () => `<rect x="-55" y="-105" width="110" height="125" fill="transparent"/><path d="M0 0q-8 -50 -44 -66M0 0q-4 -60 -10 -92M0 0q8 -56 40 -78M0 0q16 -30 50 -32M0 0q-18 -26 -50 -26" fill="none" ${ol(20)}/><path d="M0 0q-8 -50 -44 -66M0 0q-4 -60 -10 -92M0 0q8 -56 40 -78M0 0q16 -30 50 -32M0 0q-18 -26 -50 -26" fill="none" stroke="#3f8f5e" stroke-width="10" stroke-linecap="round"/><circle cx="-10" cy="-92" r="13" fill="#f590ae" ${ol(5)}/>`;
+
+/** かりとって たばねた いね */
+export const taba = () => `<path d="M-14 0q14 -40 -34 -96M0 0v-104M14 0q-14 -40 34 -96" fill="none" stroke="#b9a53c" stroke-width="13" stroke-linecap="round"/>${[[-54, -98], [-36, -114], [-10, -118], [14, -118], [38, -112], [54, -96]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="18" fill="#f4c84e" ${ol(4)}/>`).join('')}<path d="M-18 -40h36" stroke="#e8685f" stroke-width="13" stroke-linecap="round"/>`;
+
+/** おこめの ふくろ。k = 0〜1 で なかみ */
+export const fukuro = (k = 1, c = '#fffdf3') => `<path d="M-78 0c-14 -60 -10 -120 4 -160h148c14 40 18 100 4 160z" fill="#efdcb4" ${ol(8)}/><path d="M-60 -14c-6 -50 -4 -80 0 ${-20 - 100 * k}q60 ${-34 * k} 120 0c4 40 6 70 0 ${120 * k + 6 - 100 * k}z" fill="${c}" opacity="${k ? 1 : 0}"/><path d="M-74 -160h148" ${ol(16)}/>`;
+
+/** 精米機。上から茶色いおこめ、右の口から白いおこめ */
+export const machine = () => `<path d="M-120 -330h240l-60 90h-120z" fill="#d9e2e8" ${ol(8)}/><path d="M-96 -330q96 -58 192 0z" fill="#cf9f5a" ${ol(8)}/><rect x="-130" y="-240" width="260" height="240" rx="26" fill="#7cb7dd" ${ol(9)}/><rect x="-104" y="-214" width="208" height="70" rx="16" fill="#fff" opacity=".5"/>
+  <g class="gear"><circle cy="-92" r="52" fill="#fdd15c" ${ol(8)}/><path d="M0 -136v88M-44 -92h88" ${ol(8)}/></g><path d="M126 -120h70v44h-70z" fill="#d9e2e8" ${ol(8)}/>`;
+
+export const truck = () => `<rect x="-190" y="-150" width="230" height="130" rx="14" fill="#fffdf3" ${ol(9)}/><g transform="translate(-75 -84) scale(1.2)"><ellipse rx="17" ry="25" transform="rotate(32)" fill="#fdd15c" ${ol(5)}/></g><path d="M40 -118h70q40 10 52 60v38h-122z" fill="#ef6b52" ${ol(9)}/><path d="M62 -98h40q22 8 30 40h-70z" fill="#cdeaf7" ${ol(6)}/><path d="M-196 -20h364" ${ol(12)}/><circle cx="-115" cy="-8" r="34" fill="#5b4a48" ${ol(8)}/><circle cx="96" cy="-8" r="34" fill="#5b4a48" ${ol(8)}/><circle cx="-115" cy="-8" r="12" fill="#fff"/><circle cx="96" cy="-8" r="12" fill="#fff"/>`;
+
+export const shop = (n = 0) => `<rect x="-150" y="-230" width="300" height="230" fill="#fff3dc" ${ol(9)}/><rect x="-124" y="-140" width="248" height="118" rx="8" fill="#e2b678" ${ol(7)}/>${[0, 1, 2].slice(0, n).map((i) => at(-76 + i * 76, -28, 0.42, fukuro())).join('')}${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${-168 + i * 56} -240h56v44a28 28 0 0 1 -56 0z" fill="${i % 2 ? '#fff' : '#ef6b52'}" ${ol(6)}/>`).join('')}<rect x="-96" y="-308" width="192" height="62" rx="14" fill="#fdd15c" ${ol(8)}/><text y="-262" text-anchor="middle" style="font:900 40px 'Zen Maru Gothic',sans-serif;fill:${LINE}">おみせ</text>`;
+
+/** げんきの もと：run はしる / think かんがえる / warm ぽかぽか */
+export const power = (k) => `<circle r="88" fill="#fff" ${ol(8)}/>` + {
+  run: `<path d="M-52 -34l34 -6q14 26 48 30q30 4 28 34h-108z" fill="#ef6b52" ${ol()}/><path d="M-54 26h116" ${ol(13)}/><path d="M-4 -22l-14 14M14 -12l-12 14" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`,
+  think: `<path d="M-22 26c0 -20 -26 -26 -26 -52a48 48 0 0 1 96 0c0 26 -26 32 -26 52z" fill="#fdd15c" ${ol()}/><path d="M-20 42h40M-12 56h24" ${ol(9)}/><path d="M-14 -14l14 14l14 -14" fill="none" ${ol(6)}/>`,
+  warm: `<path d="M0 54C-86 0 -46 -56 0 -20C46 -56 86 0 0 54z" fill="#ee7c98" ${ol()}/><path d="M-26 -4q6 -14 18 -12" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>`,
+}[k];
+
+/** うえから見た おちゃわん。(0,0) が ごはんの面のまん中 */
+export const wan = () => `<path d="M-190 0c6 120 80 176 130 190h120c50 -14 124 -70 130 -190z" fill="#7cb7dd" ${ol(9)}/><ellipse rx="190" ry="92" fill="#a9d4ee" ${ol(9)}/><ellipse rx="164" ry="74" fill="#f4fbff"/><path d="M-150 60q150 74 300 0" fill="none" stroke="#fff" stroke-width="12" opacity=".7"/>`;

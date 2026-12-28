@@ -58,8 +58,7 @@ const faceParts = (y, z, w, mood) => [
 const FRIENDS = {
   okome: () => [[SOFT, 0, 0.6, 0, 0.72, 1.15, 0.66, 0, 0, 0, '#fffaf0'], [B, -0.17, 1.25, 0, 0.34, 0.15, 0.1, 0, 0, -32, '#8ccb6e'], [B, 0.17, 1.29, 0, 0.34, 0.15, 0.1, 0, 0, 34, '#8ccb6e'],
     [B, -0.38, 0.5, -0.05, 0.13, 0.27, 0.14, 0, 0, -30, '#fffaf0'], [B, 0.38, 0.5, -0.05, 0.13, 0.27, 0.14, 0, 0, 30, '#fffaf0'], [B, -0.17, 0.06, -0.05, 0.22, 0.14, 0.28, 0, 0, 0, '#f3e4c6'], [B, 0.17, 0.06, -0.05, 0.22, 0.14, 0.28, 0, 0, 0, '#f3e4c6'], ...faceParts(0.74, -0.32, 0.14)],
-  nokosare: () => [[SOFT, 0, 0.36, 0, 0.85, 0.7, 0.7, 0, 0, 0, '#f8edd4'], [B, -0.36, 0.3, 0, 0.42, 0.48, 0.5, 0, 0, 0, '#f4e5c5'], [B, 0.36, 0.28, 0, 0.44, 0.46, 0.5, 0, 0, 0, '#f4e5c5'], [B, -0.15, 0.66, 0, 0.42, 0.36, 0.42, 0, 0, 0, '#fbf3df'], [B, 0.2, 0.62, 0.02, 0.36, 0.34, 0.4, 0, 0, 0, '#f8edd4'],
-    [CYL, -0.08, 0.92, 0, 0.05, 0.24, 0.05, 0, 0, 20, '#d9a94e'], [CYL, 0.08, 0.92, 0, 0.05, 0.24, 0.05, 0, 0, -20, '#d9a94e'], [B, -0.13, 1.04, 0, 0.12, 0.12, 0.12, 0, 0, 0, '#f4c84e'], [B, 0.13, 1.04, 0, 0.12, 0.12, 0.12, 0, 0, 0, '#f4c84e'], ...faceParts(0.44, -0.36, 0.14)],
+  nouka: () => [...KID.filter((p) => !['#5a3d33'].includes(p[10])).map((p) => (p[10] === '#f7a541' ? [...p.slice(0, 10), '#7cc06a'] : p)), [CYL, 0, 1.5, 0, 1.35, 0.07, 1.3, 0, 0, 0, '#f4d58a'], [SOFT, 0, 1.68, 0, 0.72, 0.46, 0.7, 0, 0, 0, '#f4d58a'], [CYL, 0, 1.58, 0, 0.75, 0.1, 0.73, 0, 0, 0, '#e8685f'], [B, 0, 0.86, 0, 0.66, 0.16, 0.6, 0, 0, 0, '#ffffff']],
 };
 const KID = [[CYL, -0.14, 0.17, 0, 0.17, 0.34, 0.17, 0, 0, 0, '#5b7fb5'], [CYL, 0.14, 0.17, 0, 0.17, 0.34, 0.17, 0, 0, 0, '#5b7fb5'], [B, -0.14, 0.06, -0.05, 0.22, 0.14, 0.3, 0, 0, 0, '#e85d5d'], [B, 0.14, 0.06, -0.05, 0.22, 0.14, 0.3, 0, 0, 0, '#e85d5d'],
   [SOFT, 0, 0.58, 0, 0.62, 0.62, 0.5, 0, 0, 0, '#f7a541'], [B, -0.36, 0.58, 0, 0.17, 0.42, 0.17, 0, 0, -24, '#f7a541'], [B, 0.36, 0.58, 0, 0.17, 0.42, 0.17, 0, 0, 24, '#f7a541'], [B, 0, 1.2, 0, 0.86, 0.82, 0.8, 0, 0, 0, '#fbdcbf'], [B, 0, 1.34, 0.08, 0.95, 0.76, 0.84, 0, 0, 0, '#5a3d33'], [B, 0, 1.47, -0.26, 0.7, 0.3, 0.34, 0, 0, 0, '#5a3d33'], ...faceParts(1.15, -0.41, 0.16)];
@@ -146,13 +145,13 @@ export function createIsland(canvas, marks, goods, on) {
   const friends = {};
   function addFriend(id, near) {
     if (friends[id]) return;
-    const m = bake(FRIENDS[id]()), home = id === 'okome' ? [-3.2, 0.2] : [3.2, -0.6];
+    const m = bake(FRIENDS[id]()), home = id === 'okome' ? [-3.2, 0.2] : [-3.4, -1.7];
     m.position.set(...(near ? [player.position.x + (id === 'okome' ? -1.3 : 1.3), 0, player.position.z + 0.7] : [home[0], 0, home[1]]));
     scene.add(m);
     const mark = document.createElement('div');
     mark.className = 'mark'; mark.textContent = '！'; mark.hidden = true;
     marks.append(mark);
-    friends[id] = { id, m, home, goal: null, rest: near ? 5 : 1 + Math.random() * 2, mark, h: id === 'okome' ? 1.75 : 1.4 };
+    friends[id] = { id, m, home, goal: null, rest: near ? 5 : 1 + Math.random() * 2, mark, h: id === 'okome' ? 1.75 : 2.1 };
     pop(m);
   }
 
@@ -308,6 +307,8 @@ export function createIsland(canvas, marks, goods, on) {
         if ((f.rest -= dt) < 0) {
           const big = placed.filter((p) => !byKey[p.k].small), p = Math.random() < 0.4 && big[big.length * Math.random() | 0], a = Math.random() * 6.28;
           f.goal = p ? [p.x + Math.cos(a) * (byKey[p.k].radius + 0.8), p.z + Math.sin(a) * (byKey[p.k].radius + 0.8)] : [f.home[0] + Math.cos(a) * 2.6, f.home[1] + Math.sin(a) * 2.2];
+          // おねがいがある間は、画面から出ないよう 主人公のそばにいる
+          if (!f.mark.hidden) f.goal = [player.position.x + Math.cos(a) * 1.7, player.position.z + 0.4 + Math.abs(Math.sin(a)) * 1.3];
           f.time = 7;
         }
       }

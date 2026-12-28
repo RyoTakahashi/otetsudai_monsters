@@ -45,10 +45,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .steam{opacity:0}.steamy .steam{animation:steam 2.6s ease-out}.rain{opacity:0}.raining .rain{animation:show 1.6s}.raining .rain path{animation:drop .45s linear infinite}
 .blink{animation:blink 4.2s infinite;transform-origin:center!important}
 .peek{transform:translateY(-6px);transition:transform .5s cubic-bezier(.3,1.7,.5,1)}.up .peek{transform:translateY(-64px)}
-.peek2{transform:translateY(150px);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}.peek2.up{transform:none}
+
 .boing{animation:boing .5s}.jump{animation:jump .7s}.shiver{animation:shiver .9s}.sway{animation:sway .9s}.click .ha{animation:clickA .3s 3}.click .hb{animation:clickB .3s 3}
-.grow{animation:grow .55s cubic-bezier(.3,1.6,.5,1)}.float{animation:float 3s ease-in-out infinite}.flutter{animation:float 2s ease-in-out infinite}.flutter .flap{animation:flap .3s infinite alternate;transform-origin:center!important}
-.loop{animation:loop 1.6s!important}.hint{animation:hint .8s}.munch .mouth,.open .mouth{animation:munch .35s 2;transform-origin:50% 40%!important}.open .mouth{animation:none;transform:scale(1.35)}
+.grow{animation:grow .55s cubic-bezier(.3,1.6,.5,1)}.float{animation:float 3s ease-in-out infinite}
+.hint{animation:hint .8s}.munch .mouth,.open .mouth{animation:munch .35s 2;transform-origin:50% 40%!important}.open .mouth{animation:none;transform:scale(1.35)}
+.work{animation:work .5s}.dash{animation:dash .9s}.pull{animation:pull .45s forwards}.rumble{animation:rumble .15s 6}.rumble .gear{animation:gear .9s linear;transform-origin:center!important}.drive{animation:drive 1.9s ease-in-out}
+@keyframes work{45%{transform:rotate(13deg) scaleY(.92)}}@keyframes dash{25%{transform:translateX(-46px) rotate(-9deg)}60%{transform:translateX(46px) rotate(9deg)}}@keyframes pull{to{transform:translateY(-170px) rotate(50deg);opacity:0}}@keyframes rumble{50%{transform:translate(4px,-4px)}}@keyframes gear{to{transform:rotate(360deg)}}@keyframes drive{45%,58%{transform:translateX(230px)}}
 @keyframes boing{25%{transform:scale(1.1,.88)}55%{transform:scale(.94,1.08)}80%{transform:scale(1.03,.98)}}
 @keyframes jump{20%{transform:scale(1.1,.86)}50%{transform:translateY(-60px) scale(.95,1.06)}80%{transform:scale(1.07,.92)}}
 @keyframes shiver{20%,60%{transform:translateX(-7px) scaleY(.97)}40%,80%{transform:translateX(7px) scaleY(.95)}}

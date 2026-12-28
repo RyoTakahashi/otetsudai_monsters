@@ -1,142 +1,222 @@
 // 絵本「ごはんのたび」。見開きを上から順に並べたもの。
-//   say    ナレーション（ひらがなの短い文）
+//   say    ナレーション（ごはんちゃんが話す、ひらがなの短い文）
 //   draw   絵（st は この見開きの状態）
-//   taps   さわったとき（a は app.js の道具：音・きらきら・動き）
+//   taps   さわったとき（a は app.js の道具：音・きらきら・動き）。id が無いときは any
 //   demo   「みてみて」で自動でさわる順（秒, id）
-// 正解も失敗もない。どの見開きも、何もさわらずに めくれる。
-import { at, field, bowl, soup, chopsticks, plate, okome, nokosare, mimizu, sun, cloud, ine, kid, grain, butterfly, cat, table, LINE } from './art.js';
+//
+// 伝えたいこと：ごはんは げんきの もと。食卓に届くまでに たくさんの人が がんばっている。だから のこさず たべようね。
+// 農家さんの仕事は 子どもが自分の手でやる（うえる・ぬく・かる）。大変さは ことばでなく手でわかるように。
+// 途中でやめても、さわらなくても 先へめくれる。
+import { at, field, bowl, wan, soup, chopsticks, okome, nouka, person, weed, taba, fukuro, machine, truck, shop, power, sun, cloud, ine, kid, grain, cat, table, LINE } from './art.js';
 
-const HOME = [[330, 505], [395, 455], [455, 512], [520, 450], [560, 520], [425, 550], [500, 565], [605, 470]];
+const HOME = [[355, 500], [405, 462], [420, 530], [470, 490], [480, 550], [535, 462], [545, 525], [595, 498]];
+const PAD = [[345, 570], [515, 570], [685, 570], [855, 570], [345, 700], [515, 700], [685, 700], [855, 700]];
+const WEEDS = [[430, 600], [600, 640], [770, 600], [430, 725], [770, 725]];
+const REAP = [[330, 610], [465, 610], [600, 610], [735, 610], [870, 610]];
 
-const field3 = () => field(-900, 1400, '#bfe6f5') + `<path d="M-1500 430q300 -110 620 -10t640 -20t620 0t620 -10t700 20v400h-3200z" fill="#a9d89a"/>` + field(500, 1400, '#9a7550') + field(500, 40, '#b58a60') + field(498, 7, LINE);
+/** 田んぼの けしき。c は 水や土の色 */
+const paddy = (c, hill = '#a9d89a') => field(-900, 1400, '#bfe6f5') + `<path d="M-1500 330q300 -110 620 -10t640 -20t620 0t620 -10t700 20v400h-3200z" fill="${hill}"/>` + field(440, 1500, c) + field(430, 26, '#7cc06a') + field(428, 7, LINE);
+/** ぜんぶ さわったら 1回だけ */
+const count = (st) => Object.keys(st.got).length;
+const once = (a, id) => { if (a.st.got[id]) return false; a.st.got[id] = true; a.st.last = id; return true; };
 
 export default {
   id: 'gohan',
   title: 'ごはんのたび',
-  friends: ['okome', 'nokosare'],
+  aim: 'ごはんを つくる ひとの おはなし',
+  friends: ['okome', 'nouka'],
+  arrive: 'ごはんちゃんと のうかさんが きた！',
+  highlights: [[3, 5], [4, 6], [6, 5.5], [9, 6], [10, 6.5]],
   spreads: [
     {
       cover: true, say: 'ごはんのたび',
       draw: () => table(470) + `<text x="600" y="170" text-anchor="middle" class="title">ごはんのたび</text>` +
         at(600, 420, 1.05, `<g class="peek">${okome('joy')}</g>`, 'okome') + at(600, 520, 1.35, bowl(1), 'bowl'),
       taps: {
-        bowl: (a) => { a.act('okome', 'up', 1800); a.act('bowl', 'boing'); a.snd('pon'); a.voice('いただきます！'); a.float(600, 640, 'いただきます！'); },
+        bowl: (a) => { a.act('okome', 'up', 1800); a.act('bowl', 'boing'); a.snd('pon'); a.float(600, 640, 'よんで よんで！'); },
         okome: (a) => a.tap('bowl'),
       },
     },
     {
-      say: 'きょうも ごはんの じかん',
+      say: 'きょうの ごはんは ほっかほか。いただきます！',
       draw: () => table(430) + at(470, 520, 1, bowl(1), 'bowl') + at(745, 540, 1, soup(), 'soup') + at(880, 690, 1, chopsticks(), 'hashi') + at(325, 432, 0.95, cat(), 'cat'),
       taps: {
         bowl: (a) => { a.act('bowl', 'steamy', 2600); a.snd('fuu'); a.float(470, 300, 'ほか ほか'); },
-        soup: (a) => { a.act('soup', 'steamy', 2600); a.snd('fuu'); a.float(745, 400, 'ふわあ'); },
+        soup: (a) => { a.act('soup', 'steamy', 2600); a.snd('fuu'); a.float(745, 400, 'いい におい'); },
         hashi: (a) => { a.act('hashi', 'click', 900); a.snd('kachi'); a.float(860, 380, 'カチ カチ'); },
-        cat: (a) => { a.act('cat', 'boing'); a.snd('nya'); a.float(300, 280, 'にゃあ'); },
+        cat: (a) => { a.act('cat', 'boing'); a.snd('nya'); a.float(325, 280, 'にゃあ'); },
       },
-      demo: [[0.6, 'bowl'], [2.2, 'hashi']],
     },
     {
-      say: 'ぼくは おこめ。たんぼから きたよ',
-      draw: (st) => table(500) + `<g transform="translate(720 90)"><g class="h" data-h="window"><rect x="-6" y="-6" width="232" height="302" rx="18" fill="#fff" stroke="${LINE}" stroke-width="9"/><rect x="14" y="14" width="192" height="262" rx="8" fill="${st.open ? '#bfe6f5' : '#5c6fa8'}"/>
-        ${st.open ? `<path d="M14 150q60 -40 110 -10t82 0v136h-192z" fill="#a9d89a"/><path d="M14 190h192v86h-192z" fill="#7cc06a"/>${[0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((c) => `<path d="M${36 + c * 38} ${216 + r * 24}q-3 -10 -8 -16M${36 + c * 38} ${216 + r * 24}q3 -10 8 -16" stroke="#4c9a4a" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')).join('')}<circle cx="164" cy="58" r="24" fill="#fdd15c"/>` : `<circle cx="150" cy="70" r="24" fill="#fff3c4"/><path d="M50 60h0M90 110h0M60 170h0M160 160h0" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`}
-        <path d="M110 14v262M14 145h192" stroke="#fff" stroke-width="10"/></g></g>` +
-        at(430, 640, 1.75, okome('smile'), 'okome') + (st.open ? at(640, 200, 0.9, butterfly(), 'chou', 'flutter') : ''),
+      say: 'こんにちは！ わたし、ごはんちゃん。ごはんは げんきの もとなんだよ',
+      draw: (st) => table(470) + (st.out ? at(600, 445, 1.75, okome('joy'), 'okome', 'grow') : '') + at(600, 560, 1.45, bowl(1), 'bowl'),
+      enter: (a) => a.later(500, () => a.page.out(a)),
+      out(a) { if (a.st.out) return; a.st.out = true; a.redraw(); a.snd('kira'); a.spark(600, 280, 12); },
       taps: {
-        window: (a) => { a.st.open = !a.st.open; a.redraw(); a.snd(a.st.open ? 'kira' : 'pon'); a.act('window', 'boing'); if (a.st.open) a.float(830, 60, 'たんぼだ！'); },
-        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(430, 250, 'こんにちは！'); a.voice('こんにちは'); },
-        chou: (a) => { a.act('chou', 'loop', 1600); a.snd('kira'); },
+        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(600, 80, 'ごはんちゃんだよ！'); },
+        bowl: (a) => { a.page.out(a); a.act('bowl', 'steamy', 2600); a.snd('fuu'); },
       },
-      demo: [[0.8, 'okome'], [2.2, 'window']],
     },
     {
-      say: 'おひさまと あめと つちが ぼくを そだてたんだ',
-      init: () => ({ stage: 0, got: {} }),
-      draw: (st) => field3() + at(385, 150, 1, cloud(), 'rain') + at(840, 150, 1, sun(), 'sun') +
-        `<g transform="translate(600 640)"><g class="h" data-h="soil"><rect x="-330" y="-70" width="660" height="170" rx="60" fill="#7e5b3b"/><path d="M-250 -20h30M-120 40h34M20 -10h30M150 44h36M240 -14h26" stroke="#a57b52" stroke-width="12" stroke-linecap="round"/>${at(0, 26, 0.9, `<g class="blink"><circle cx="-22" r="8" fill="#fff3dc"/><circle cx="22" r="8" fill="#fff3dc"/></g><path d="M-10 16q10 10 20 0" fill="none" stroke="#fff3dc" stroke-width="6" stroke-linecap="round"/>`)}</g></g>` +
-        [330, 465, 600, 735, 870].map((x, i) => at(x, 560 + (i % 2) * 14, 1.05, ine(st.stage), 'ine' + i, 'grow')).join('') +
-        (st.stage === 3 ? at(600, 560, 0.72, okome('joy'), 'okome', 'grow') : ''),
+      say: 'たべると、はしる ちから、かんがえる ちから、ぽかぽかの からだに なるよ',
+      init: () => ({ got: {} }),
+      draw: (st) => field(-900, 1500, '#fff1cb') + `<circle cx="600" cy="420" r="330" fill="#ffe3a3"/>` + field(640, 1500, '#a9d89a') + field(638, 7, LINE) +
+        at(600, 690, 1.25, person({ shirt: '#f7a541', mood: count(st) ? 'joy' : 'smile' }), 'ko') + at(850, 700, 0.95, okome('joy'), 'okome') +
+        [['run', 345, 330], ['think', 600, 140], ['warm', 855, 330]].map(([k, x, y]) => at(x, y, st.got[k] ? 1.12 : 1, power(k), k)).join(''),
       taps: {
-        rain: (a) => a.page.feed(a, 'rain', 'ame', 'ざあ ざあ', 385),
-        sun: (a) => a.page.feed(a, 'sun', 'kira', 'ぽか ぽか', 840),
-        soil: (a) => a.page.feed(a, 'soil', 'pon', 'ふか ふか', 600),
+        run: (a) => a.page.go(a, 'run', 'dash', 'はしる ちから！', 345, 490),
+        think: (a) => a.page.go(a, 'think', 'boing', 'かんがえる ちから！', 600, 285),
+        warm: (a) => a.page.go(a, 'warm', 'jump', 'ぽかぽか！', 855, 490),
+        ko: (a) => { a.act('ko', 'jump', 700); a.snd('pon'); },
+        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(850, 470, 'げんき いっぱい！'); },
+      },
+      go(a, id, move, word, x, y) {
+        if (once(a, id)) a.redraw();
+        a.act(id, 'boing'); a.act('ko', move, 900); a.snd('kira'); a.float(x, y, word);
+        if (count(a.st) === 3 && !a.st.done) { a.st.done = true; a.later(900, () => { a.snd('fan'); a.spark(600, 450, 16); }); }
+      },
+      demo: [[0.5, 'run'], [1.7, 'think'], [2.9, 'warm']],
+    },
+    {
+      sweep: true,
+      say: 'おこめは たんぼで うまれるの。はる、のうかさんが なえを うえるよ',
+      init: () => ({ got: {} }),
+      draw: (st) => paddy('#8ecbe2') + at(880, 170, 0.8, sun()) + at(330, 470, 0.95, nouka(count(st) === 8 ? 'joy' : 'smile'), 'nouka') + at(820, 462, 0.62, okome('joy'), 'okome') +
+        PAD.map(([x, y], i) => `<g transform="translate(${x} ${y})"><ellipse rx="58" ry="19" fill="#7a5c40" opacity="${st.got['p' + i] ? 0.35 : 0.6}"/></g>` + at(x, y, 1.5, `<rect x="-52" y="-62" width="104" height="82" fill="transparent"/>` + (st.got['p' + i] ? ine(0) : `<ellipse rx="30" ry="9" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="9 9"/>`), 'p' + i, st.last === 'p' + i ? 'grow' : '')).join(''),
+      any(a, id) {
+        if (id[0] !== 'p') return;
+        if (!once(a, id)) { a.act(id, 'sway', 900); return; }
+        a.redraw(); a.act('nouka', 'work', 500); a.snd('pon');
+        const i = +id.slice(1);
+        if (count(a.st) === 8) { a.later(300, () => { a.snd('fan'); a.float(600, 300, 'ぜんぶ うえた！'); a.spark(600, 560, 14); }); }
+        else a.float(PAD[i][0], PAD[i][1] - 110, 'よいしょ');
+      },
+      taps: {
+        nouka: (a) => { a.act('nouka', 'work', 500); a.snd('pon'); a.float(400, 170, 'ひとつずつ、ていねいに'); },
+        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(820, 320, 'おてつだい して！'); },
+      },
+      demo: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [0.5 + i * 0.5, 'p' + i]),
+    },
+    {
+      sweep: true,
+      say: 'なつ。あつい ひも、くさを ぬいて まもって くれるんだ',
+      init: () => ({ got: {} }),
+      draw: (st) => paddy('#8ecbe2', '#8fcf83') + at(860, 160, 1.05, sun(), 'sun') + at(330, 470, 0.95, nouka(count(st) === 5 ? 'joy' : 'smile', count(st) < 5), 'nouka') +
+        [[345, 590], [515, 590], [685, 590], [855, 590], [345, 715], [515, 715], [600, 740], [685, 715], [855, 715]].map(([x, y], i) => at(x, y, 0.85, ine(2), 'ine' + i)).join('') +
+        WEEDS.map(([x, y], i) => st.got['w' + i] ? '' : at(x, y, 1.1, weed(), 'w' + i)).join(''),
+      any(a, id) {
+        if (id.startsWith('ine')) { a.act(id, 'sway', 900); a.snd('fuu'); return; }
+        if (id[0] !== 'w' || !once(a, id)) return;
+        const i = +id.slice(1);
+        a.act(id, 'pull', 450); a.act('nouka', 'work', 500); a.snd('paku');
+        a.float(WEEDS[i][0], WEEDS[i][1] - 120, 'すぽん！');
+        if (count(a.st) === 5) a.later(700, () => { a.snd('fan'); a.float(600, 300, 'きれいに なった！'); a.spark(600, 560, 14); });
+        a.later(430, () => a.redraw());
+      },
+      taps: {
+        sun: (a) => { a.act('sun', 'boing'); a.snd('kira'); a.float(840, 320, 'かん かん'); },
+        nouka: (a) => { a.act('nouka', 'work', 500); a.snd('fuu'); a.float(370, 170, 'ふう、あついなあ'); },
+      },
+      demo: [0, 1, 2, 3, 4].map((i) => [0.6 + i * 0.7, 'w' + i]),
+    },
+    {
+      sweep: true,
+      say: 'あき。きんいろに みのったら、いねかりだよ',
+      init: () => ({ got: {} }),
+      draw: (st) => paddy('#96694a', '#e3bd6a') + at(860, 150, 0.8, cloud()) + at(330, 468, 0.95, nouka(count(st) ? 'joy' : 'smile'), 'nouka') + at(820, 462, 0.62, okome('joy'), 'okome') +
+        REAP.map(([x, y], i) => st.got['r' + i] ? at(x, y + 90, 1.15, taba(), 'r' + i, st.last === 'r' + i ? 'grow' : '') : at(x, y + 90, 1.15, `<rect x="-56" y="-215" width="112" height="225" fill="transparent"/>${ine(3)}`, 'r' + i)).join(''),
+      any(a, id) {
+        if (id[0] !== 'r') return;
+        if (!once(a, id)) { a.act(id, 'sway', 900); return; }
+        a.redraw(); a.act('nouka', 'work', 500); a.snd('kachi');
+        const i = +id.slice(1);
+        if (count(a.st) === 5) a.later(300, () => { a.snd('fan'); a.float(600, 300, 'たくさん とれた！'); a.spark(600, 560, 16); });
+        else a.float(REAP[i][0], 450, 'ザクッ');
+      },
+      taps: {
+        nouka: (a) => { a.act('nouka', 'jump', 700); a.snd('pon'); a.float(400, 170, 'おおきく なったなあ'); },
+        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(820, 320, 'やったあ！'); },
+      },
+      demo: [0, 1, 2, 3, 4].map((i) => [0.6 + i * 0.7, 'r' + i]),
+    },
+    {
+      say: 'かたい かわを とって、まっしろな おこめに するよ',
+      init: () => ({ n: 0 }),
+      draw: (st) => field(-900, 1500, '#dcebf0') + field(600, 1500, '#c9b79c') + field(598, 8, LINE) + at(330, 690, 1.05, person({ hat: 'white', shirt: '#fffdf3', mood: st.n === 3 ? 'joy' : 'smile' }), 'hito') +
+        at(580, 680, 1.15, machine(), 'kikai') + at(860, 700, 1.1, fukuro(st.n / 3), 'fukuro') + (st.n === 3 ? at(860, 520, 0.75, okome('joy'), 'okome', 'grow') : ''),
+      taps: {
+        kikai: (a) => {
+          const more = a.st.n < 3;
+          if (more) { a.st.n++; a.redraw(); }
+          a.act('kikai', 'rumble', 900); a.snd('kachi'); a.float(580, 250, 'ガタ ゴト');
+          if (more && a.st.n === 3) a.later(600, () => { a.snd('fan'); a.float(800, 330, 'まっしろ！'); a.spark(860, 480, 12); });
+        },
+        fukuro: (a) => a.tap('kikai'),
+        hito: (a) => { a.act('hito', 'work', 500); a.snd('pon'); a.float(360, 370, 'きれいに するよ'); },
         okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); },
-        ine0: (a) => a.page.rustle(a, 0), ine1: (a) => a.page.rustle(a, 1), ine2: (a) => a.page.rustle(a, 2), ine3: (a) => a.page.rustle(a, 3), ine4: (a) => a.page.rustle(a, 4),
       },
-      rustle(a, i) { a.act('ine' + i, 'sway', 900); a.snd('fuu'); },
-      feed(a, id, snd, word, x) {
-        const fresh = !a.st.got[id];
-        a.st.got[id] = true;
-        a.st.stage = Object.keys(a.st.got).length;
-        if (fresh) a.redraw();
-        a.act(id, id === 'rain' ? 'raining' : 'boing', 1600);
-        a.snd(snd);
-        a.float(x, id === 'soil' ? 700 : 300, word);
-        if (fresh && a.st.stage === 3) { a.later(500, () => { a.snd('fan'); a.spark(600, 380, 12); a.float(600, 300, 'そだった！'); }); }
-      },
-      demo: [[0.6, 'rain'], [2, 'sun'], [3.4, 'soil']],
+      demo: [[0.5, 'kikai'], [1.6, 'kikai'], [2.7, 'kikai']],
     },
     {
-      say: 'あれ？ おさらの はしに だれか いるよ',
-      draw: () => table(380) + at(600, 560, 2, plate(180), 'plate') + at(800, 560, 1.15, nokosare('sad'), 'noko') + at(400, 590, 1.15, okome('smile'), 'okome'),
+      say: 'トラックで はこんで、おみせに ならぶよ',
+      init: () => ({ n: 0 }),
+      draw: (st) => field(-900, 1500, '#bfe6f5') + `<path d="M-1500 420q300 -110 620 -10t640 -20t620 0t620 -10t700 20v400h-3200z" fill="#a9d89a"/>` + field(520, 1500, '#a9d89a') + field(570, 1500, '#8f8a8c') + field(568, 7, LINE) +
+        `<path d="M-1400 690h4000" stroke="#fff" stroke-width="12" stroke-dasharray="70 50"/>` + at(790, 560, 1.05, shop(st.n), 'mise') + at(400, 640, 1, truck(), 'truck'),
       taps: {
-        noko: (a) => { a.act('noko', 'shiver', 900); a.snd('shon'); a.float(800, 380, 'しょんぼり…'); },
-        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(400, 330, 'だいじょうぶ？'); },
-        plate: (a) => { a.act('plate', 'boing'); a.snd('kachi'); a.spark(600, 640, 5); },
+        truck: (a) => { if (a.st.go) return; a.st.go = true; a.act('truck', 'drive', 1900); a.snd('truck'); a.float(400, 420, 'ブッブー'); a.later(1000, () => { if (a.st.n < 3) a.st.n++; a.snd('pon'); a.float(790, 200, 'どうぞ！'); }); a.later(1900, () => { a.st.go = false; a.redraw(); if (a.st.n === 3) a.act('mise', 'boing'); }); },
+        mise: (a) => { a.act('mise', 'boing'); a.snd('kira'); a.float(790, 200, 'いらっしゃい！'); },
       },
-      demo: [[1, 'noko'], [2.6, 'okome']],
+      demo: [[0.5, 'truck']],
+    },
+    {
+      say: 'この ごはんは、みんなが がんばって とどけて くれたんだよ',
+      init: () => ({ got: {} }),
+      draw: (st) => table(480) + [
+        ['h0', 325, { hat: 'straw', shirt: '#7cc06a', towel: true }], ['h1', 508, { hat: 'white', shirt: '#fffdf3' }], ['h2', 692, { hat: 'cap', shirt: '#7cb7dd' }], ['h3', 875, { shirt: '#ef8f7a', apron: true }],
+      ].map(([id, x, p]) => at(x, 500, 1.05, person({ ...p, mood: st.got[id] ? 'joy' : 'smile' }), id)).join('') + field(480, 1400, '#e2a868') + field(480, 12, LINE) + field(690, 7, '#cf9150') + at(600, 600, 0.95, bowl(1), 'bowl') + at(860, 715, 0.8, okome('joy'), 'okome'),
+      any(a, id) {
+        if (id[0] !== 'h') return;
+        const i = +id[1];
+        if (once(a, id)) a.redraw();
+        a.act(id, 'jump', 700); a.snd('kira');
+        a.float([325, 508, 692, 875][i], [150, 90, 150, 90][i], ['たいせつに そだてたよ', 'きれいに したよ', 'おとどけ したよ', 'おいしく たいたよ'][i]);
+        if (count(a.st) === 4 && !a.st.done) { a.st.done = true; a.later(1200, () => { a.snd('fan'); a.spark(600, 420, 18); a.float(600, 440, 'ありがとう！'); a.voice('ありがとう！'); }); }
+      },
+      taps: {
+        bowl: (a) => { a.act('bowl', 'steamy', 2600); a.snd('fuu'); },
+        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(860, 540, 'みんな すごいね'); },
+      },
+      demo: [[0.5, 'h0'], [1.6, 'h1'], [2.7, 'h2'], [3.8, 'h3']],
     },
     {
       action: true,
-      say: 'いっしょに ぺろり しよう！ すきな ぶんだけで いいよ',
+      say: '「ありがとう」の きもちで、のこさず たべようね！',
       init: () => ({ grains: HOME.map(([x, y]) => ({ x, y, eaten: false })) }),
-      draw: (st) => table(400) + at(470, 520, 2.05, plate(135)) + at(810, 330, 1, kid(), 'kid') +
+      draw: (st) => table(400) + at(310, 412, 0.7, okome('joy'), 'okome') + at(475, 500, 1, wan(), 'wan') + at(810, 330, 1, kid(), 'kid') +
         st.grains.map((g, i) => g.eaten ? '' : at(g.x, g.y, 1.15, grain(), 'g' + i, 'grain')).join('') + `<g class="tool" style="display:none">${chopsticks()}</g>`,
-      taps: { kid: (a) => { a.act('kid', 'munch', 700); a.snd('pon'); a.float(810, 160, 'あーん'); } },
+      taps: {
+        kid: (a) => { a.act('kid', 'munch', 700); a.snd('pon'); a.float(810, 160, 'あーん'); },
+        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(330, 240, 'めしあがれ！'); },
+      },
       mouth: [810, 386],
-      demo: [[0.8, 'g3'], [1.6, 'g0'], [2.4, 'g6'], [3.2, 'g5']],
+      clean: (a) => { a.act('wan', 'boing'); a.act('okome', 'jump', 700); a.float(475, 520, 'ぴっかぴか！'); a.spark(475, 480, 14); },
+      demo: [0, 3, 6, 1, 4, 7, 2, 5].map((i, k) => [0.4 + k * 0.5, 'g' + i]),
     },
     {
-      say: 'ありがとう！',
-      draw: () => field(-900, 2600, '#fbc9a5') + `<g fill="#fdd9bb"><circle cx="600" cy="400" r="560"/></g><circle cx="600" cy="400" r="380" fill="#feead2"/>` + at(600, 560, 2.1, nokosare('joy', true), 'noko', 'float') + at(330, 640, 1.05, okome('joy'), 'okome'),
-      enter: (a) => a.later(300, () => a.tap('noko')),
-      taps: {
-        noko: (a) => { a.act('noko', 'jump', 800); a.snd('kira'); a.spark(600, 400, 16); a.voice('ありがとう'); },
-        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(330, 400, 'よかったね'); },
-      },
-      demo: [[2.2, 'okome']],
-    },
-    {
-      say: 'たべきれない ぶんは つちに かえって、また めが でるよ',
-      init: (all) => ({ up: {}, seeds: Math.max(3, Math.min(5, all.left ?? 3)) }),
-      draw: (st) => field(-900, 1300, '#bfe6f5') + `<path d="M-1500 330q400 -70 800 0t800 -10t800 10t800 -10v200h-3200z" fill="#a9d89a"/>` + field(380, 1500, '#8c6743') + field(380, 46, '#7cc06a') + field(378, 7, LINE) +
-        `<path d="M260 520h34M360 660h40M520 600h30M700 690h36M820 540h34M900 650h30M450 700h26" stroke="#b08a60" stroke-width="13" stroke-linecap="round"/>` +
-        [...Array(st.seeds)].map((_, i) => { const x = 330 + i * (420 / (st.seeds - 1)); return `<g transform="translate(${x} 0)"><g class="h" data-h="s${i}"><rect x="-48" y="250" width="96" height="260" fill="transparent"/>${st.up[i] ? at(0, 392, 1.1, ine(st.up[i] - 1), '', 'grow') : ''}<g transform="translate(0 470)">${grain()}</g>${st.up[i] ? `<path d="M0 446v-52" stroke="#fffdf3" stroke-width="8" stroke-linecap="round"/>` : ''}</g></g>`; }).join('') +
-        `<ellipse cx="850" cy="640" rx="88" ry="66" fill="#5f432b"/>` + `<g clip-path="url(#hole)">${at(850, 690, 1.15, `<g class="peek2${st.mimi ? ' up' : ''}">${mimizu('smile')}</g>`)}</g><clipPath id="hole"><path d="M750 400h200v240a88 66 0 0 1 -200 0z"/></clipPath><g class="h" data-h="mimi"><rect x="745" y="540" width="210" height="190" fill="transparent"/></g>`,
-      taps: {
-        mimi: (a) => { a.st.mimi = !a.st.mimi; a.q('.peek2').classList.toggle('up', a.st.mimi); a.snd('pon'); if (a.st.mimi) a.float(850, 555, 'もぐ もぐ'); },
-        s0: (a) => a.page.sprout(a, 0), s1: (a) => a.page.sprout(a, 1), s2: (a) => a.page.sprout(a, 2), s3: (a) => a.page.sprout(a, 3), s4: (a) => a.page.sprout(a, 4),
-      },
-      sprout(a, i) {
-        a.st.up[i] = Math.min(3, (a.st.up[i] || 0) + 1);
-        a.redraw();
-        a.snd(a.st.up[i] === 3 ? 'kira' : 'pon');
-        a.float(330 + i * (420 / (a.st.seeds - 1)), 250, a.st.up[i] === 1 ? 'めが でた！' : 'のびた！');
-      },
-      demo: [[0.6, 's0'], [1.4, 's1'], [2.2, 's2'], [3.2, 'mimi']],
-    },
-    {
-      end: true, say: 'おこめと のこされが なかまに なったよ',
+      end: true, say: 'ごちそうさまでした！ ごはんちゃんと のうかさんが なかまに なったよ',
       draw: () => field(-900, 2600, '#ffe3a3') + `<g fill="#fff1cb">${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; const p = (r, d) => `${600 + Math.cos(a + d) * r} ${430 + Math.sin(a + d) * r}`; return `<path d="M600 430L${p(1900, -0.12)}L${p(1900, 0.12)}z"/>`; }).join('')}</g>` +
-        at(440, 640, 1.8, okome('joy'), 'okome') + at(770, 640, 1.55, nokosare('joy', true), 'noko'),
+        at(430, 660, 1.8, okome('joy'), 'okome') + at(765, 660, 1.6, nouka('joy'), 'nouka'),
       enter: (a) => { a.snd('fan'); a.spark(600, 300, 18); },
       taps: {
-        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(440, 240, 'おこめ'); },
-        noko: (a) => { a.act('noko', 'jump', 700); a.snd('pon'); a.float(770, 380, 'のこされ'); },
+        okome: (a) => { a.act('okome', 'jump', 700); a.snd('pon'); a.float(430, 240, 'ごはんちゃん'); },
+        nouka: (a) => { a.act('nouka', 'jump', 700); a.snd('pon'); a.float(765, 200, 'のうかさん'); },
       },
     },
   ],
-  // 外へのいざない（探しもの）：本を閉じたあとに完結する。記録はしない
-  look: 'たべるとき、おこめを 1つぶ じっと みてみよう',
-  // やってみよう（任意）：島で おこめが 1日1回だけ頼む
-  ask: { who: 'okome', line: 'きょうの ごはん、じぶんで きめた ぶんを「ごちそうさま」まで やってみる？', label: 'ごちそうさま' },
+  // 本を閉じたあとの ひとこと。記録はしない
+  look: 'つぎの ごはん、おちゃわんを ぴかぴかに できるかな？',
+  // みてみて のあと、親子で話すひとこと
+  talk: 'ごはんは、だれが がんばって つくって くれたかな？',
+  // やってみよう（任意）：島で ごはんちゃんが 1日1回だけ頼む
+  ask: { who: 'okome', line: 'きょうの ごはん、のこさず たべて ぴかぴかに できた？', label: 'ごちそうさま' },
 };
