@@ -46,28 +46,21 @@ namespace Otetsudai.Core
         public string id;
         public string name;
         public int age;
+        /// <summary>いまいる島（Islands.All の番号）</summary>
+        public int island;
+        /// <summary>きいた おねがいの合計（めずらしい家具が出る目安。減らない）</summary>
+        public int total;
         public AvatarLook avatar = new AvatarLook();
         public List<Resident> residents = new List<Resident>();
-        public List<Footprint> footprints = new List<Footprint>();
         public List<RecordEntry> records = new List<RecordEntry>();
         /// <summary>保護者が非表示にした行動</summary>
         public List<string> hiddenActions = new List<string>();
-        /// <summary>かばんの中身（おみやげの そざい）。古いセーブには無いので null のこともある</summary>
-        public List<ItemStack> items = new List<ItemStack>();
-
-        public int ItemCount(int material)
-        {
-            if (items == null) return 0;
-            foreach (var i in items) if (i.material == material) return i.count;
-            return 0;
-        }
-
-        public void AddItem(int material, int count = 1)
-        {
-            if (items == null) items = new List<ItemStack>();
-            foreach (var i in items) if (i.material == material) { i.count += count; return; }
-            items.Add(new ItemStack { material = material, count = count });
-        }
+        /// <summary>かばんの中身</summary>
+        public List<GoodsStack> bag = new List<GoodsStack>();
+        /// <summary>島に置いたもの</summary>
+        public List<PlacedGoods> placed = new List<PlacedGoods>();
+        /// <summary>きょうのおねがい（その日の最初に決めて、日が変わるまで変えない）</summary>
+        public DayPlan today = new DayPlan();
 
         public Resident FindResident(string characterId)
         {
@@ -75,40 +68,69 @@ namespace Otetsudai.Core
             return null;
         }
 
-        public int FootprintsOf(string actionId)
+        /// <summary>かばんにある数</summary>
+        public int BagCount(string goodsId, int color)
         {
-            foreach (var f in footprints) if (f.actionId == actionId) return f.points;
+            foreach (var s in bag) if (s.goodsId == goodsId && s.color == color) return s.count;
             return 0;
+        }
+
+        /// <summary>かばん＋島に置いた数。color が -1 なら全部の色</summary>
+        public int OwnedCount(string goodsId, int color)
+        {
+            int n = 0;
+            foreach (var s in bag) if (s.goodsId == goodsId && (color < 0 || s.color == color)) n += s.count;
+            foreach (var p in placed) if (p.goodsId == goodsId && (color < 0 || p.color == color)) n++;
+            return n;
+        }
+
+        public void AddGoods(string goodsId, int color, int count = 1)
+        {
+            foreach (var s in bag) if (s.goodsId == goodsId && s.color == color) { s.count += count; return; }
+            bag.Add(new GoodsStack { goodsId = goodsId, color = color, count = count });
+        }
+
+        public bool TakeGoods(string goodsId, int color)
+        {
+            for (int i = 0; i < bag.Count; i++)
+            {
+                if (bag[i].goodsId != goodsId || bag[i].color != color || bag[i].count <= 0) continue;
+                if (--bag[i].count == 0) bag.RemoveAt(i);
+                return true;
+            }
+            return false;
         }
     }
 
-    /// <summary>むらに住んでいる仲間</summary>
+    /// <summary>島に住んでいる仲間</summary>
     [Serializable]
     public class Resident
     {
         public string characterId;
         public string movedInDate;
+        /// <summary>なかよし（おねがいをきくと 1 増える。見た目の飾りも、これで決まる）</summary>
         public int affection;
-        /// <summary>おねがいの重みの合計（いきかわりに使う）</summary>
-        public int growth;
-        /// <summary>いきかわりの段階（0 から）</summary>
-        public int stage;
     }
 
-    /// <summary>かばんの そざい（Rules.MaterialNames の番号）と数</summary>
+    /// <summary>かばんの中の1種類（色ごと）と数</summary>
     [Serializable]
-    public class ItemStack
+    public class GoodsStack
     {
-        public int material;
+        public string goodsId;
+        public int color;
         public int count;
     }
 
-    /// <summary>まだ住んでいない仲間への足あと</summary>
+    /// <summary>島に置いたもの1つ</summary>
     [Serializable]
-    public class Footprint
+    public class PlacedGoods
     {
-        public string actionId;
-        public int points;
+        public string goodsId;
+        public int color;
+        public float x;
+        public float z;
+        public float yaw;
+        public int island;
     }
 
     [Serializable]
@@ -119,44 +141,51 @@ namespace Otetsudai.Core
         public string date;
         /// <summary>ISO 8601</summary>
         public string at;
-        /// <summary>おねがいをした仲間</summary>
+        /// <summary>おねがいをした仲間（けいじばんなら空）</summary>
         public string requesterId;
+    }
+
+    [Serializable]
+    public class DayPlan
+    {
+        public string date;
+        public List<DailyRequest> requests = new List<DailyRequest>();
+    }
+
+    /// <summary>きょうのおねがいの1つ。ごほうびも最初に決まっていて、先に見せる</summary>
+    [Serializable]
+    public class DailyRequest
+    {
+        public string actionId;
+        /// <summary>頼んだ仲間。空なら けいじばん</summary>
+        public string requesterId;
+        /// <summary>ごほうびの仲間。空なら goodsId がごほうび</summary>
+        public string friendId;
+        public string goodsId;
+        public int color;
+        public int count;
+        public bool done;
+
+        public bool IsBoard => string.IsNullOrEmpty(requesterId);
+        public bool IsFriend => !string.IsNullOrEmpty(friendId);
     }
 
     /// <summary>画面に伝える出来事（演出のきっかけ）</summary>
-    [Serializable]
     public class GameEvent
     {
-        public const string Thanks = "thanks";
-        public const string Footprint = "footprint";
+        /// <summary>仲間が引っ越してきた</summary>
         public const string MoveIn = "moveIn";
-        public const string Grow = "grow";
+        /// <summary>家具・小物をもらった（value＝数）</summary>
+        public const string Got = "got";
+        /// <summary>なかよしの段階が上がった（value＝段階）</summary>
         public const string Nakayoshi = "nakayoshi";
-        /// <summary>おねがいに合う色の仲間が、いっしょに来てくれた（value＝増えた なかよし）</summary>
-        public const string Helper = "helper";
-        /// <summary>そのおかげで、主役の足あとが余分に進んだ（value＞0：進んだ数）／主役と もっと なかよしに なった（value＝0）</summary>
-        public const string Boost = "boost";
-        /// <summary>連れていった仲間からの おみやげ（value＝そざいの番号）</summary>
-        public const string Gift = "gift";
+        /// <summary>めずらしい家具が出るようになった（value＝Goods.TierNames の番号）</summary>
+        public const string Tier = "tier";
 
         public string type;
         public string characterId;
+        public string goodsId;
+        public int color;
         public int value;
-
-        public GameEvent(string type, string characterId, int value = 0)
-        {
-            this.type = type;
-            this.characterId = characterId;
-            this.value = value;
-        }
-    }
-
-    /// <summary>きょうのおねがい（けいじばん）の1つ</summary>
-    public class DailyRequest
-    {
-        public int slot;
-        public string actionId;
-        public string requesterId;
-        public bool done;
     }
 }

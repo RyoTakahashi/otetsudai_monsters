@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Otetsudai.Village
 {
     /// <summary>
-    /// むらの仲間。時刻に合わせて場所を移り、その場所のまわりで遊ぶ。夜は家（自分の領域の場所）で眠る。
+    /// 島の仲間。時刻に合わせて場所を移り、その場所のまわりで遊ぶ。夜は家（自分の領域の場所）で眠る。
     /// 「どこにいるか」は core の Schedule が決め、ここは動き方だけを受け持つ（見た目の動きなのでランダムを使う）。
     /// ・ぶらぶら歩く／ぴょんと跳ぶ／くるっと回る／となりの仲間のところへ遊びに行く
     /// ・分身が近づくと、ふり向いて跳ぶ
@@ -33,6 +33,11 @@ namespace Otetsudai.Village
         Transform follow;
         float followUntil;
         Vector3 followOffset;
+        Vector3 lastGoal;
+        float nearest;
+        float stuckAt;
+        Vector3 lookAt;
+        bool cheer;
 
         const float WalkSpeed = 1.6f;
         const float RunSpeed = 4.2f;
@@ -108,12 +113,25 @@ namespace Otetsudai.Village
                 speed = far > 2.5f ? RunSpeed : Mathf.Lerp(WalkSpeed, RunSpeed, far / 2.5f);
             }
 
+            goal = Outside(goal, 0.4f);
+            // 家具などにつかえて進めないまま時間がたったら、そこで遊ぶ
+            float remain = (goal - transform.position).magnitude;
+            if (remain < nearest - 0.05f || (goal - lastGoal).sqrMagnitude > 0.01f) { nearest = remain; stuckAt = Time.time + 2.5f; lastGoal = goal; }
+            else if (follow == null && Time.time > stuckAt) goal = lastGoal = transform.position;
+
             var d = goal - transform.position;
             d.y = 0f;
             if (d.magnitude < 0.12f)
             {
                 speedNow = Mathf.MoveTowards(speedNow, 0f, Time.deltaTime * 6f);
                 if (follow != null) FaceToward(follow.position);
+                else if (cheer)
+                {
+                    cheer = false;
+                    transform.rotation = Quaternion.LookRotation(transform.position - new Vector3(lookAt.x, transform.position.y, lookAt.z) + Vector3.forward * 0.001f);
+                    Rig.Hop();
+                    idleUntil = Time.time + 2f;
+                }
                 else if (!Asleep && Time.time > idleUntil) PickIdle();
             }
             else
@@ -121,7 +139,7 @@ namespace Otetsudai.Village
                 speedNow = Mathf.MoveTowards(speedNow, speed, Time.deltaTime * 5f);
                 var step = d.normalized * speedNow * Time.deltaTime;
                 if (step.magnitude > d.magnitude) step = d;
-                transform.position += step;
+                transform.position = Avoid(transform.position + step, d.normalized, step.magnitude);
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(-d.normalized), Time.deltaTime * 8f);
             }
 
@@ -130,9 +148,57 @@ namespace Otetsudai.Village
             Rig.Animate(Mathf.Clamp01(speedNow / WalkSpeed), sleepingNow);
         }
 
+        /// <summary>家具の中に入らない位置（中なら、いちばん近い外側）</summary>
+        static Vector3 Outside(Vector3 p, float margin)
+        {
+            foreach (var c in Decorator.Solids)
+            {
+                var off = new Vector3(p.x - c.x, 0f, p.z - c.z);
+                float r = c.r + margin;
+                if (off.sqrMagnitude >= r * r) continue;
+                off = off.sqrMagnitude < 0.0001f ? Vector3.back : off.normalized;
+                p = new Vector3(c.x, p.y, c.z) + off * r;
+            }
+            return p;
+        }
+
+        /// <summary>歩く先に家具があれば、ふちにそって よける</summary>
+        static Vector3 Avoid(Vector3 p, Vector3 dir, float step)
+        {
+            foreach (var c in Decorator.Solids)
+            {
+                var off = new Vector3(p.x - c.x, 0f, p.z - c.z);
+                float r = c.r + 0.35f;
+                if (off.sqrMagnitude >= r * r) continue;
+                var n = off.sqrMagnitude < 0.0001f ? -dir : off.normalized;
+                float side = Vector3.Cross(n, dir).y >= 0f ? 1f : -1f;
+                var along = Vector3.Cross(Vector3.up, n) * side;
+                p = new Vector3(c.x, p.y, c.z) + n * r + along * step * 0.8f;
+            }
+            return p;
+        }
+
+        /// <summary>近くに新しいものが置かれたら、見に来て よろこぶ</summary>
+        public void ComeAndSee(Vector3 at)
+        {
+            if (Asleep || Talking || follow != null || (at - transform.position).sqrMagnitude > 11f * 11f) return;
+            uint h = Rules.Hash(CharacterId);
+            float a = (h % 360) * Mathf.Deg2Rad;
+            goal = at + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 1.6f;
+            lookAt = at;
+            idleUntil = Time.time + 6f;
+            cheer = true;
+        }
+
         /// <summary>立ち止まったときに、次に何をするか</summary>
         void PickIdle()
         {
+            // 家の近くに家具があれば、ときどき遊びに行く
+            if (Decorator.Spots.Count > 0 && Random.value < 0.3f)
+            {
+                var spot = Decorator.Spots[Random.Range(0, Decorator.Spots.Count)];
+                if ((spot - home).sqrMagnitude < 12f * 12f) { ComeAndSee(spot); return; }
+            }
             float roll = Random.value;
             if (roll < 0.5f)
             {

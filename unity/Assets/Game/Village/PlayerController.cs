@@ -17,7 +17,7 @@ namespace Otetsudai.Village
 
         /// <summary>ちょんと触った（画面位置）。仲間・けいじばんへの反応は VillageGame が決める。true を返したら地面へは歩かない</summary>
         public Func<Vector2, bool> OnTap;
-        /// <summary>UI の上を触ったか（触っていたら、むらの操作にしない）</summary>
+        /// <summary>UI の上を触ったか（触っていたら、島の操作にしない）</summary>
         public Func<Vector2, bool> IsOverUi;
         /// <summary>パネルが開いているあいだは動かない</summary>
         public Func<bool> IsLocked;
@@ -36,6 +36,8 @@ namespace Otetsudai.Village
         Vector2 pressStart;
         float pressTime;
         Vector3 stickDir;
+        int detours;
+        float detourUntil;
 
         const float DragPixels = 24f;
         const float TapSeconds = 0.35f;
@@ -56,6 +58,8 @@ namespace Otetsudai.Village
             target = new Vector3(point.x, 0f, point.z);
             stopDistance = stop;
             onArrive = arrive;
+            detours = 0;
+            detourUntil = 0f;
             OnTargetMarker?.Invoke(target.Value, arrive == null);
         }
 
@@ -66,6 +70,8 @@ namespace Otetsudai.Village
             target = who.position;
             stopDistance = stop;
             onArrive = arrive;
+            detours = 0;
+            detourUntil = 0f;
             OnTargetMarker?.Invoke(Vector3.zero, false);
         }
 
@@ -96,6 +102,7 @@ namespace Otetsudai.Village
             ReadPointer();
 
             Vector3 move = Vector3.zero;
+            if (dragging || !target.HasValue) { detours = 0; detourUntil = 0f; }
             if (dragging)
             {
                 move = stickDir;
@@ -111,14 +118,18 @@ namespace Otetsudai.Village
                     Stop();
                     arrive?.Invoke();
                 }
-                else move = d.normalized * Mathf.Clamp01(d.magnitude / 0.6f + 0.3f);
+                else
+                {
+                    move = d.normalized * Mathf.Clamp01(d.magnitude / 0.6f + 0.3f);
+                    if (Time.time < detourUntil) move = Quaternion.Euler(0f, detours % 2 == 1 ? 75f : -75f, 0f) * move;
+                }
             }
 
             if (move.sqrMagnitude > 0.0001f)
             {
                 var before = transform.position;
                 controller.Move(move * Speed * Time.deltaTime);
-                // 地面の高さ（y=0）に保ち、むらの外へは出ない。CharacterController は transform を直接書きかえると
+                // 地面の高さ（y=0）に保ち、島の外へは出ない。CharacterController は transform を直接書きかえると
                 // 内部の位置とずれるため、補正も Move で行う
                 var p = transform.position;
                 var flat = new Vector3(p.x, 0f, p.z);
@@ -126,8 +137,19 @@ namespace Otetsudai.Village
                 if ((flat - p).sqrMagnitude > 0.000001f) controller.Move(flat - p);
                 var face = Quaternion.LookRotation(-move.normalized);
                 transform.rotation = Quaternion.Slerp(transform.rotation, face, Time.deltaTime * 12f);
-                // 何かにつかえて進めないときは、歩くのをやめる
-                if (!dragging && target.HasValue && (transform.position - before).sqrMagnitude < 0.00001f) Stop();
+                // 何かにつかえたら、右・左と よけてみる。それでもだめなら、そこで着いたことにする
+                float wanted = move.magnitude * Speed * Time.deltaTime;
+                if (!dragging && target.HasValue && Time.time > detourUntil && (transform.position - before).magnitude < wanted * 0.25f)
+                {
+                    if (++detours <= 4) detourUntil = Time.time + 0.25f + detours * 0.15f;
+                    else
+                    {
+                        var d = target.Value - transform.position;
+                        var arrive = d.magnitude < 5f ? onArrive : null;
+                        Stop();
+                        arrive?.Invoke();
+                    }
+                }
             }
             Rig.Animate(Mathf.Clamp01(move.magnitude), false);
         }

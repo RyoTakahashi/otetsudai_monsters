@@ -95,6 +95,9 @@ namespace Otetsudai.Village
         public static readonly Color LeafLight = new Color(0.46f, 0.74f, 0.36f);
         public static readonly Color Stone = new Color(0.78f, 0.78f, 0.74f);
         public static readonly Color Water = new Color(0.38f, 0.70f, 0.92f);
+        public static readonly Color Sand = new Color(0.96f, 0.88f, 0.68f);
+        public static readonly Color Sea = new Color(0.36f, 0.72f, 0.90f);
+        public static readonly Color Foam = new Color(0.88f, 0.97f, 1f);
         public static readonly Color Roof = new Color(0.86f, 0.42f, 0.36f);
         public static readonly Color Wall = new Color(0.98f, 0.94f, 0.84f);
         public static readonly Color Eye = new Color(0.15f, 0.12f, 0.12f);
@@ -111,13 +114,6 @@ namespace Otetsudai.Village
         public static readonly Color[] Shoes = { Hex("#e85d5d"), Hex("#4e7fd6"), Hex("#f2c94c"), Hex("#ffffff"), Hex("#6a4b3a"), Hex("#62b37a") };
         public static readonly Color[] Hairs = { Hex("#4a3226"), Hex("#8a5a3b"), Hex("#25222a"), Hex("#e7c46a"), Hex("#d9693f"), Hex("#ef8fb6") };
         public static readonly Color[] Skins = { Hex("#ffe3cc"), Hex("#f6d0b1"), Hex("#e3b08a"), Hex("#c48a64"), Hex("#8d5d42") };
-
-        /// <summary>ステータスの3色（Rules.StatGroup の順：みどり・あお・ももいろ）</summary>
-        public static readonly Color[] StatGroupColors = { Hex("#7cc47a"), Hex("#6fa8e0"), Hex("#f29bb5") };
-        public static Color StatColor(int stat) => StatGroupColors[Otetsudai.Core.Rules.StatGroup(stat)];
-
-        /// <summary>そざいの色（Rules.MaterialNames の順：きのみ・しずく・ぬのきれ・はっぱ・こいし・どんぐり・リボン）</summary>
-        public static readonly Color[] MaterialColors = { Hex("#e86a6a"), Hex("#6fc3ee"), Hex("#f2b84b"), Hex("#6cbf5a"), Hex("#b9b2a6"), Hex("#a8794e"), Hex("#f29bb5") };
 
         public static readonly string[] HairStyleNames = { "みじかい", "ながい", "ボブ", "ふたつむすび", "おだんご", "くるくる" };
         public static readonly string[] OutfitNames = { "Tシャツ", "ワンピース", "オーバーオール" };

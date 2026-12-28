@@ -81,6 +81,101 @@ namespace Otetsudai.Village
             return p;
         }
 
+        /// <summary>角のまるい箱（1×1×1）。round：小さいほど四角い</summary>
+        public static Mesh SoftBox(float round = 0.22f)
+        {
+            string key = $"softbox:{round:F2}";
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
+            const int lat = 20, lon = 32;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            for (int i = 0; i <= lat; i++)
+            {
+                float t = Mathf.PI * i / lat - Mathf.PI / 2f;
+                for (int j = 0; j < lon; j++)
+                {
+                    float u = 2f * Mathf.PI * (j + 0.5f) / lon;
+                    float c = Pow(Mathf.Cos(t), round);
+                    verts.Add(new Vector3(c * Pow(Mathf.Cos(u), round), Pow(Mathf.Sin(t), round), c * Pow(Mathf.Sin(u), round)) * 0.5f);
+                }
+            }
+            for (int i = 0; i < lat; i++)
+                for (int j = 0; j < lon; j++)
+                {
+                    int a = i * lon + j, b = i * lon + (j + 1) % lon, c = a + lon, d = b + lon;
+                    tris.Add(a); tris.Add(c); tris.Add(b);
+                    tris.Add(b); tris.Add(c); tris.Add(d);
+                }
+            return Finish(key, verts, tris);
+        }
+
+        static float Pow(float v, float e) => Mathf.Sign(v) * Mathf.Pow(Mathf.Abs(v), e);
+
+        /// <summary>とんがり（直径1・高さ1、中心が原点）</summary>
+        public static Mesh Cone()
+        {
+            const string key = "cone";
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
+            const int n = 28;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            // 側面（先の点は面ごとに分けて、なめらかに見せる）
+            for (int i = 0; i < n; i++)
+            {
+                float a = 2f * Mathf.PI * i / n;
+                verts.Add(new Vector3(Mathf.Cos(a) * 0.5f, -0.5f, Mathf.Sin(a) * 0.5f));
+            }
+            for (int i = 0; i < n; i++) verts.Add(new Vector3(0f, 0.5f, 0f));
+            for (int i = 0; i < n; i++) { tris.Add(i); tris.Add(n + i); tris.Add((i + 1) % n); }
+            // 底
+            int c0 = verts.Count;
+            verts.Add(new Vector3(0f, -0.5f, 0f));
+            for (int i = 0; i < n; i++) verts.Add(verts[i]);
+            for (int i = 0; i < n; i++) { tris.Add(c0); tris.Add(c0 + 1 + i); tris.Add(c0 + 1 + (i + 1) % n); }
+            return Finish(key, verts, tris);
+        }
+
+        /// <summary>島の地面や海：半径 r0〜r1 の輪（円）。外へ行くほど y0→y1。wobble で岸の形をゆらす</summary>
+        public static Mesh Disc(float r0, float r1, float y0, float y1, int rings, int segments, System.Func<float, float> wobble)
+        {
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            for (int i = 0; i <= rings; i++)
+            {
+                float t = i / (float)rings, r = Mathf.Lerp(r0, r1, t), y = Mathf.Lerp(y0, y1, t);
+                for (int j = 0; j < segments; j++)
+                {
+                    float a = 2f * Mathf.PI * j / segments;
+                    float w = r * wobble(a);
+                    verts.Add(new Vector3(Mathf.Cos(a) * w, y, Mathf.Sin(a) * w));
+                }
+            }
+            for (int i = 0; i < rings; i++)
+                for (int j = 0; j < segments; j++)
+                {
+                    int a = i * segments + j, b = i * segments + (j + 1) % segments, c = a + segments, d = b + segments;
+                    tris.Add(a); tris.Add(b); tris.Add(c);
+                    tris.Add(c); tris.Add(b); tris.Add(d);
+                }
+            var m = new Mesh { name = "disc" };
+            m.SetVertices(verts);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static Mesh Finish(string key, List<Vector3> verts, List<int> tris)
+        {
+            var m = new Mesh { name = key };
+            m.SetVertices(verts);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            cache[key] = m;
+            return m;
+        }
+
         /// <summary>輪。arcDegrees が 360 未満なら弧（口の線など）</summary>
         public static Mesh Torus(float radius, float thickness, float arcDegrees = 360f)
         {

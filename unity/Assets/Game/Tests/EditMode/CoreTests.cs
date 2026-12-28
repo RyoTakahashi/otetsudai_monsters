@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -28,157 +29,209 @@ namespace Otetsudai.Tests
 
         static readonly DateTime Day1 = new DateTime(2026, 12, 7, 8, 0, 0);
 
-        [Test]
-        public void ContentHasCategoriesAndOneLeadPerAction()
+        static ChildState Child(int age, out GameState state)
         {
-            Assert.AreEqual(6, content.actions.Count(a => a.category == "help" && a.id.StartsWith("H")));
-            Assert.AreEqual(6, content.actions.Count(a => a.category == "kindness"));
-            Assert.AreEqual(content.actions.Length, content.characters.Count(c => c.IsLead));
-            foreach (var a in content.actions)
-            {
-                var lead = content.CharacterForAction(a.id);
-                Assert.AreEqual(a.id, lead.actionId);
-                Assert.IsTrue(lead.IsLead);
-                Assert.AreEqual(lead.stat, a.stat, "おねがいの色は主役の主ステータス");
-            }
+            state = Engine.NewGame("テスト", age, Day1);
+            return state.Active;
+        }
+
+        static List<GameEvent> DoAll(GameState state, DateTime now)
+        {
+            var events = new List<GameEvent>();
+            foreach (var r in Engine.Today(content, state.Active, now).ToList()) events.AddRange(Engine.Complete(content, state, r, 0, now));
+            return events;
+        }
+
+        [Test]
+        public void ContentHasOneCharacterPerAction()
+        {
+            Assert.AreEqual(content.actions.Length, content.characters.Length);
+            foreach (var a in content.actions) Assert.AreEqual(a.id, content.CharacterForAction(a.id).actionId);
             Assert.AreEqual(7, content.domains.Length);
+            foreach (var island in Islands.All) CollectionAssert.AllItemsAreUnique(island.actionIds);
+            Assert.AreEqual(12, Islands.Actions(content, 0).Count);
         }
 
         [Test]
-        public void FamilyConditionsPointAtRealThings()
+        public void GoodsTableIsConsistent()
         {
-            var ids = new System.Collections.Generic.HashSet<string>(content.characters.Select(c => c.id));
-            var actionIds = new System.Collections.Generic.HashSet<string>(content.actions.Select(a => a.id));
-            var seasons = new[] { "spring", "rainy", "summer", "autumn", "winter" };
-            foreach (var c in content.characters.Where(c => !c.IsLead))
+            CollectionAssert.AllItemsAreUnique(Goods.All.Select(g => g.id));
+            Assert.AreEqual(10, Goods.All.Count(g => !g.small));
+            Assert.AreEqual(10, Goods.All.Count(g => g.small));
+            Assert.IsTrue(Goods.All.All(g => g.colors >= 1 && g.colors <= Goods.ColorNames.Length && g.radius > 0f));
+        }
+
+        [Test]
+        public void FirstDayHasThreeBoardCardsAndDekitan()
+        {
+            var child = Child(5, out _);
+            var reqs = Engine.Today(content, child, Day1);
+            var board = reqs.Where(r => r.IsBoard).ToList();
+            Assert.AreEqual(3, board.Count);
+            Assert.AreEqual(1, board.Count(r => r.IsFriend));
+            Assert.AreEqual(2, board.Where(r => !r.IsFriend).Select(r => r.goodsId).Distinct().Count());
+            Assert.IsTrue(board.Where(r => !r.IsFriend).All(r => !Goods.Find(r.goodsId).small));
+            var asks = reqs.Where(r => !r.IsBoard).ToList();
+            Assert.AreEqual(1, asks.Count);
+            Assert.AreEqual(Rules.StarterCharacterId, asks[0].requesterId);
+            Assert.IsTrue(Goods.Find(asks[0].goodsId).small);
+            Assert.IsFalse(board.Any(r => r.actionId == "X01"));
+        }
+
+        [Test]
+        public void TodayDoesNotChangeUntilTomorrow()
+        {
+            var child = Child(5, out var state);
+            var a = Engine.Today(content, child, Day1);
+            string before = string.Join(",", a.Select(r => r.actionId + r.goodsId + r.color));
+            Engine.Complete(content, state, a[0], 0, Day1);
+            var b = Engine.Today(content, child, Day1.AddHours(9));
+            Assert.AreEqual(before, string.Join(",", b.Select(r => r.actionId + r.goodsId + r.color)));
+            Assert.IsTrue(b[0].done);
+            // 同じ状態からは、いつも同じおねがいになる
+            var c1 = Child(5, out _);
+            Assert.AreEqual(before, string.Join(",", Engine.Today(content, c1, Day1).Select(r => r.actionId + r.goodsId + r.color)));
+            Assert.AreNotSame(a, Engine.Today(content, child, Day1.AddDays(1)));
+        }
+
+        [Test]
+        public void NewFriendComesAtOnceAndAsksTomorrow()
+        {
+            var child = Child(5, out var state);
+            var card = Engine.Today(content, child, Day1).First(r => r.IsFriend);
+            var ev = Engine.Complete(content, state, card, 0, Day1);
+            Assert.AreEqual(GameEvent.MoveIn, ev.Single().type);
+            Assert.IsNotNull(child.FindResident(card.friendId));
+            Assert.IsTrue(Engine.Today(content, child, Day1).Count(r => r.IsFriend) == 1, "仲間は1日1体まで");
+            var next = Engine.Today(content, child, Day1.AddDays(1));
+            Assert.AreEqual(card.friendId, next.First(r => !r.IsBoard).requesterId);
+            Assert.AreEqual(card.actionId, next.First(r => !r.IsBoard).actionId);
+        }
+
+        [Test]
+        public void MonsterRequestRaisesNakayoshiAndGivesSmallGoods()
+        {
+            var child = Child(5, out var state);
+            for (int d = 0; d < 3; d++)
             {
-                Assert.IsFalse(string.IsNullOrEmpty(c.condition), c.id);
-                Assert.That(c.stat, Is.InRange(0, 5));
-                Assert.GreaterOrEqual(content.DomainIndex(c.domain), 0, c.id);
-                foreach (var part in c.condition.Split(';'))
-                {
-                    var bits = part.Split(':');
-                    switch (bits[0])
-                    {
-                        case "resident": foreach (var x in bits[1].Split(',')) Assert.IsTrue(ids.Contains(x), c.id + " " + x); break;
-                        case "nakayoshi": Assert.IsTrue(ids.Contains(bits[1]), c.id); break;
-                        case "season": foreach (var x in bits[1].Split(',')) CollectionAssert.Contains(seasons, x, c.id); break;
-                        case "did": case "count": case "days": Assert.IsTrue(actionIds.Contains(bits[1]), c.id); break;
-                        case "sameday": foreach (var x in bits[1].Split(',')) Assert.IsTrue(actionIds.Contains(x), c.id + " " + x); break;
-                        case "domaincount": Assert.GreaterOrEqual(content.DomainIndex(bits[1]), 0, c.id); break;
-                        case "manual": break;
-                        default: Assert.Fail(c.id + " の条件コード「" + part + "」"); break;
-                    }
-                }
+                var now = Day1.AddDays(d);
+                var ask = Engine.Today(content, child, now).First(r => r.requesterId == Rules.StarterCharacterId);
+                int had = child.BagCount(ask.goodsId, ask.color);
+                var ev = Engine.Complete(content, state, ask, 0, now);
+                Assert.AreEqual(had + Goods.SmallCount, child.BagCount(ask.goodsId, ask.color));
+                Assert.AreEqual(d == 2, ev.Any(e => e.type == GameEvent.Nakayoshi));
             }
-        }
-
-        static GameState WithResidents(params string[] ids)
-        {
-            var s = Engine.NewGame("テスト", 6, Day1);
-            foreach (var id in ids) s.Active.residents.Add(new Resident { characterId = id, movedInDate = "2026-12-01" });
-            return s;
+            Assert.AreEqual(3, child.FindResident(Rules.StarterCharacterId).affection);
         }
 
         [Test]
-        public void FriendComesWhenLeadBecomesNakayoshi()
+        public void CannotDoTheSameRequestTwice()
         {
-            var s = WithResidents("c_A01");
-            s.Active.FindResident("c_A01").affection = Rules.NakayoshiThresholds[1] - 1;
-            var ev = Engine.Record(content, s, "A01", 0, "c_A01", Day1);
-            Assert.IsTrue(ev.Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A01_2"));
+            var child = Child(5, out var state);
+            var r = Engine.Today(content, child, Day1)[0];
+            Engine.Complete(content, state, r, 0, Day1);
+            Assert.Throws<GameException>(() => Engine.Complete(content, state, r, 0, Day1));
+            Assert.AreEqual(1, child.total);
+            var stale = Engine.Today(content, child, Day1)[1];
+            Assert.Throws<GameException>(() => Engine.Complete(content, state, stale, 0, Day1.AddDays(1)), "日が変わったら古いおねがいは使えない");
+        }
+
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        public void SixtyDaysOfPlayStaysHealthy(int age)
+        {
+            var child = Child(age, out var state);
+            int visible = Islands.Actions(content, 0).Count(a => Engine.IsVisible(child, a));
+            int tierAt = -1;
+            for (int d = 0; d < 60; d++)
+            {
+                var now = Day1.AddDays(d);
+                var reqs = Engine.Today(content, child, now);
+                Assert.AreEqual(3, reqs.Count(r => r.IsBoard), "day " + d);
+                Assert.LessOrEqual(reqs.Count(r => !r.IsBoard), 2);
+                if (d > 0) Assert.GreaterOrEqual(reqs.Count(r => !r.IsBoard), 1);
+                Assert.LessOrEqual(reqs.Count(r => r.IsFriend), 1);
+                CollectionAssert.AllItemsAreUnique(reqs.Select(r => r.actionId));
+                CollectionAssert.AllItemsAreUnique(reqs.Where(r => !r.IsFriend).Select(r => r.goodsId));
+                foreach (var r in reqs) Assert.IsTrue(Engine.IsVisible(child, content.Action(r.actionId)));
+                if (child.total < 30) Assert.IsTrue(reqs.Where(r => !r.IsFriend).All(r => Goods.Find(r.goodsId).tier == 0));
+                else Assert.IsTrue(reqs.Any(r => r.IsBoard && !r.IsFriend && Goods.Find(r.goodsId).tier == 1), "すてきが毎日1つは出る");
+                if (DoAll(state, now).Any(e => e.type == GameEvent.Tier)) tierAt = d;
+            }
+            Assert.AreEqual(visible, child.residents.Count, "その年齢で会える仲間は全員来る");
+            Assert.That(tierAt, Is.InRange(4, 8));
+            Assert.IsTrue(Goods.All.All(g => child.OwnedCount(g.id, -1) > 0), "60日あれば全種類そろう");
         }
 
         [Test]
-        public void TroubleComesOnlyInItsSeason()
+        public void SkippedDaysLoseNothing()
         {
-            var cond = content.Character("c_A07_3").condition;
-            StringAssert.Contains("winter", cond);
-            var summer = WithResidents("c_A07");
-            Assert.IsFalse(Engine.Record(content, summer, "A07", 0, "c_A07", new DateTime(2026, 7, 10, 8, 0, 0)).Any(e => e.characterId == "c_A07_3"));
-            var winter = WithResidents("c_A07");
-            Assert.IsTrue(Engine.Record(content, winter, "A07", 0, "c_A07", Day1).Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A07_3"));
+            var child = Child(5, out var state);
+            DoAll(state, Day1);
+            int friends = child.residents.Count, bag = child.bag.Sum(b => b.count), total = child.total;
+            Engine.Today(content, child, Day1.AddDays(40));
+            Assert.AreEqual(friends, child.residents.Count);
+            Assert.AreEqual(bag, child.bag.Sum(b => b.count));
+            Assert.AreEqual(total, child.total);
         }
 
         [Test]
-        public void TroubleWaitsUntilAfterLeadMovesIn()
+        public void TiersOpenByTotal()
         {
-            var s = Engine.NewGame("テスト", 6, Day1);
-            s.Active.footprints.Add(new Footprint { actionId = "A07", points = Rules.EncounterPoints - 1 });
-            var ev = Engine.Record(content, s, "A07", 0, Rules.StarterCharacterId, Day1);
-            Assert.IsTrue(ev.Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A07"));
-            Assert.IsFalse(ev.Any(e => e.characterId == "c_A07_3"), "主役と同じ記録では来ない");
-            Assert.IsTrue(Engine.Record(content, s, "A07", 0, "c_A07", Day1.AddDays(1)).Any(e => e.characterId == "c_A07_3"));
+            Assert.AreEqual(0, Goods.UnlockedTier(29));
+            Assert.AreEqual(1, Goods.UnlockedTier(30));
+            Assert.AreEqual(1, Goods.NextTier(0));
+            // とくべつ・でんせつは品物がまだ無いので、出るとは言わない
+            Assert.AreEqual(1, Goods.UnlockedTier(500));
+            Assert.AreEqual(-1, Goods.NextTier(30));
         }
 
         [Test]
-        public void LinkComesWhenBothDoneSameDay()
+        public void PlaceMoveAndPutAway()
         {
-            Assert.AreEqual("sameday:A01,A11", content.Character("c_A01_4").condition);
-            var s = Engine.NewGame("テスト", 6, Day1);
-            Assert.IsFalse(Engine.Record(content, s, "A01", 0, Rules.StarterCharacterId, Day1).Any(e => e.characterId == "c_A01_4"));
-            Assert.IsFalse(Engine.Record(content, s, "A11", 0, Rules.StarterCharacterId, Day1.AddDays(1)).Any(e => e.characterId == "c_A01_4"), "別の日はだめ");
-            Assert.IsTrue(Engine.Record(content, s, "A01", 0, Rules.StarterCharacterId, Day1.AddDays(1)).Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A01_4"));
+            var child = Child(5, out _);
+            var chair = Goods.Find("chair");
+            var none = new List<Circle>();
+            Assert.Throws<GameException>(() => Placement.Place(child, "chair", 1, 0, 0, 0));
+            child.AddGoods("chair", 1, 2);
+            var p = Placement.Place(child, "chair", 1, 2f, 2f, 45f);
+            Assert.AreEqual(1, child.BagCount("chair", 1));
+            Assert.AreEqual(2, child.OwnedCount("chair", 1));
+            Assert.IsFalse(Placement.IsFree(child, chair, 2.5f, 2f, 25f, none), "重ならない");
+            Assert.IsTrue(Placement.IsFree(child, chair, 2.5f, 2f, 25f, none, p), "自分自身とは重ならない");
+            Assert.IsFalse(Placement.IsFree(child, chair, 25f, 0f, 25f, none), "島の外には置けない");
+            Assert.IsFalse(Placement.IsFree(child, chair, 8f, 0f, 25f, new List<Circle> { new Circle(8f, 1f, 1f) }), "建物の上には置けない");
+            float x = 2.1f, z = 2.2f;
+            Assert.IsTrue(Placement.FindFree(child, chair, ref x, ref z, 25f, none));
+            Assert.IsTrue(Placement.IsFree(child, chair, x, z, 25f, none));
+            Placement.PutAway(child, p);
+            Assert.AreEqual(2, child.BagCount("chair", 1));
+            Assert.AreEqual(0, child.placed.Count);
         }
 
         [Test]
-        public void ManualConditionsNeverTriggerAlone()
+        public void FencesCanTouchAndTurnCorners()
         {
-            var s = Engine.NewGame("テスト", 6, Day1);
-            Assert.IsFalse(Encounter.Met(content, s.Active, "manual:local", null, Day1));
-            Assert.IsFalse(Encounter.Met(content, s.Active, "", null, Day1));
-            Assert.IsFalse(Encounter.Met(content, s.Active, "steps:3", null, Day1));
+            var child = Child(5, out _);
+            child.AddGoods("fence", 0, 3);
+            var fence = Goods.Find("fence");
+            Placement.Place(child, "fence", 0, 0f, 0f, 0f);
+            Assert.IsTrue(Placement.IsFree(child, fence, 1f, 0f, 25f, new List<Circle>()));
+            Assert.IsTrue(Placement.IsFree(child, fence, 0.5f, 0.5f, 25f, new List<Circle>()));
         }
 
         [Test]
-        public void HelperWithMatchingColorGetsBonusButRecordAlwaysWorks()
+        public void UpgradeKeepsAgeAndDressUp()
         {
-            var action = content.Action("A01");
-            var match = content.characters.First(c => c.id != "c_A01" && Engine.Matches(c, action));
-            var other = content.characters.First(c => !Engine.Matches(c, action));
-            var s = WithResidents(match.id, other.id);
-            var ev = Engine.Record(content, s, "A01", 0, Rules.StarterCharacterId, Day1, match.id);
-            Assert.IsTrue(ev.Any(e => e.type == GameEvent.Helper && e.characterId == match.id));
-            Assert.AreEqual(Rules.HelperBonus, s.Active.FindResident(match.id).affection);
-            var ev2 = Engine.Record(content, s, "A03", 0, Rules.StarterCharacterId, Day1, other.id);
-            Assert.AreEqual(Engine.Matches(other, content.Action("A03")), ev2.Any(e => e.type == GameEvent.Helper));
-            Assert.IsTrue(ev2.Any(e => e.type == GameEvent.Thanks), "合わなくても記録できる");
-        }
-
-        [Test]
-        public void MatchingHelperSpeedsUpFootprintsAndBringsAGift()
-        {
-            var action = content.Action("A02");
-            var match = content.characters.First(c => !c.IsLead && c.actionId != "A02" && Engine.Matches(c, action));
-            var s = WithResidents(match.id);
-            var ev = Engine.Record(content, s, "A02", 0, Rules.StarterCharacterId, Day1, match.id);
-            Assert.AreEqual(1 + Rules.HelperExtraSteps, s.Active.FootprintsOf("A02"), "足あとが余分に進む");
-            Assert.IsTrue(ev.Any(e => e.type == GameEvent.Boost && e.characterId == "c_A02" && e.value == Rules.HelperExtraSteps));
-            var gift = ev.Single(e => e.type == GameEvent.Gift);
-            Assert.AreEqual(content.DomainIndex(match.domain), gift.value);
-            Assert.AreEqual(1, s.Active.ItemCount(gift.value));
-
-            // 2回目で主役がくる（3つ目の足あと）
-            var ev2 = Engine.Record(content, s, "A02", 0, Rules.StarterCharacterId, Day1.AddDays(1), match.id);
-            Assert.IsTrue(ev2.Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_A02"));
-
-            // 主役がいるときは、主役との なかよしが余分に増える
-            int before = s.Active.FindResident("c_A02").affection;
-            var ev3 = Engine.Record(content, s, "A02", 0, "c_A02", Day1.AddDays(2), match.id);
-            Assert.AreEqual(before + 1 + Rules.HelperExtraSteps, s.Active.FindResident("c_A02").affection);
-            Assert.IsTrue(ev3.Any(e => e.type == GameEvent.Boost && e.value == 0));
-        }
-
-        [Test]
-        public void NonMatchingHelperChangesNothing()
-        {
-            var action = content.Action("A02");
-            var other = content.characters.First(c => c.id != Rules.StarterCharacterId && !Engine.Matches(c, action));
-            var s = WithResidents(other.id);
-            var ev = Engine.Record(content, s, "A02", 0, Rules.StarterCharacterId, Day1, other.id);
-            Assert.AreEqual(1, s.Active.FootprintsOf("A02"));
-            Assert.IsFalse(ev.Any(e => e.type == GameEvent.Gift || e.type == GameEvent.Helper || e.type == GameEvent.Boost));
-            Assert.AreEqual(0, s.Active.FindResident(other.id).affection);
+            var child = Child(4, out var old);
+            child.avatar.hat = 3;
+            child.residents.Add(new Resident { characterId = "c_A20" });
+            var s = Engine.Upgrade(old, Day1);
+            Assert.AreEqual(4, s.Active.age);
+            Assert.AreEqual(3, s.Active.avatar.hat);
+            Assert.AreEqual(1, s.Active.residents.Count);
         }
 
         [Test]
@@ -190,68 +243,6 @@ namespace Otetsudai.Tests
             Assert.AreEqual("summer", Rules.Season(new DateTime(2026, 8, 1)));
             Assert.AreEqual("autumn", Rules.Season(new DateTime(2026, 10, 1)));
             Assert.AreEqual("winter", Rules.Season(new DateTime(2026, 12, 19)));
-        }
-
-        [Test]
-        public void NewGameStartsWithOneResident()
-        {
-            var s = Engine.NewGame("テスト", 5, Day1);
-            Assert.AreEqual(1, s.Active.residents.Count);
-            Assert.AreEqual(Rules.StarterCharacterId, s.Active.residents[0].characterId);
-        }
-
-        [Test]
-        public void FiveDailyRequestsInSlotOrderAndDeterministic()
-        {
-            var s = Engine.NewGame("テスト", 5, Day1);
-            var date = Rules.DateKey(Day1);
-            var reqs = Engine.DailyRequests(content, s.Active, date);
-            Assert.AreEqual(Rules.DailyRequestCount, reqs.Count);
-            Assert.AreEqual(reqs.Count, reqs.Select(r => r.actionId).Distinct().Count());
-            Assert.AreEqual("sustainability", content.Action(reqs[0].actionId).category);
-            Assert.AreEqual("sustainability", content.Action(reqs[1].actionId).category);
-            Assert.AreEqual("X01", reqs[2].actionId, "枠3は住んでいる仲間の行動");
-            Assert.AreEqual("help", content.Action(reqs[3].actionId).category);
-            Assert.AreEqual("kindness", content.Action(reqs[4].actionId).category);
-            CollectionAssert.AreEqual(reqs.Select(r => r.actionId).ToList(), Engine.DailyRequests(content, s.Active, date).Select(r => r.actionId).ToList());
-            var other = Engine.DailyRequests(content, s.Active, Rules.DateKey(Day1.AddDays(1)));
-            Assert.AreNotEqual(string.Join(",", reqs.Select(r => r.actionId)), string.Join(",", other.Select(r => r.actionId)), "日がかわると変わる");
-            foreach (var r in reqs) Assert.IsNotNull(s.Active.FindResident(r.requesterId), "頼むのは住んでいる仲間");
-        }
-
-        [Test]
-        public void AgeFiltersRequests()
-        {
-            var s = Engine.NewGame("テスト", 3, Day1);
-            foreach (var r in Engine.DailyRequests(content, s.Active, Rules.DateKey(Day1)))
-                Assert.LessOrEqual(content.Action(r.actionId).ageMin, 3);
-        }
-
-        [Test]
-        public void RecordThanksAndFootprintsThenMoveIn()
-        {
-            var s = Engine.NewGame("テスト", 5, Day1);
-            var target = content.actions.First(a => a.category == "kindness" && a.frequency == "daily");
-            GameEventsAssert(Engine.Record(content, s, target.id, 0, Rules.StarterCharacterId, Day1), GameEvent.Thanks, GameEvent.Footprint);
-            Assert.Throws<GameException>(() => Engine.Record(content, s, target.id, 0, Rules.StarterCharacterId, Day1.AddHours(1)), "同じ日に2回はできない");
-            Engine.Record(content, s, target.id, 0, Rules.StarterCharacterId, Day1.AddDays(1));
-            var ev = Engine.Record(content, s, target.id, 0, Rules.StarterCharacterId, Day1.AddDays(2));
-            Assert.IsTrue(ev.Any(e => e.type == GameEvent.MoveIn && e.characterId == "c_" + target.id));
-            Assert.IsNotNull(s.Active.FindResident("c_" + target.id));
-            Assert.AreEqual(0, s.Active.FootprintsOf(target.id));
-            Assert.AreEqual(3, s.Active.FindResident(Rules.StarterCharacterId).affection);
-        }
-
-        [Test]
-        public void RequesterGrowsThroughStages()
-        {
-            var s = Engine.NewGame("テスト", 5, Day1);
-            var daily = content.actions.Where(a => a.frequency == "daily" && a.ageMin <= 5).ToList();
-            bool grew = false;
-            for (int i = 0; i < daily.Count && !grew; i++)
-                grew = Engine.Record(content, s, daily[i].id, 0, Rules.StarterCharacterId, Day1).Any(e => e.type == GameEvent.Grow);
-            Assert.IsTrue(grew);
-            Assert.AreEqual(1, s.Active.FindResident(Rules.StarterCharacterId).stage);
         }
 
         [Test]

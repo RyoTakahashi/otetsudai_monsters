@@ -42,7 +42,7 @@ namespace Otetsudai.EditorTools
             CreateScene();
         }
 
-        [MenuItem("Otetsudai/むらのシーンを作る")]
+        [MenuItem("Otetsudai/島のシーンを作る")]
         static void CreateScene()
         {
             Directory.CreateDirectory("Assets/Scenes");
@@ -50,7 +50,7 @@ namespace Otetsudai.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.Refresh();
-            Debug.Log("むらのシーンを作りました: " + ScenePath + "（▶ 再生すると、むらが作られます）");
+            Debug.Log("島のシーンを作りました: " + ScenePath + "（▶ 再生すると、島が作られます）");
         }
 
         static void SetHour(float hour)
@@ -66,28 +66,29 @@ namespace Otetsudai.EditorTools
         [MenuItem("Otetsudai/時刻/よる（21時）")] static void Night() => SetHour(21f);
         [MenuItem("Otetsudai/時刻/ほんとうの時刻にもどす")] static void Real() => SetHour(-1f);
 
-        static void Invite(int perPlace) => Invite(g => g.DebugInviteResidents(perPlace));
-
-        static void Invite(System.Func<VillageGame, int> invite)
+        static void InGame(System.Func<VillageGame, string> run)
         {
             var game = Application.isPlaying ? Object.FindAnyObjectByType<VillageGame>() : null;
-            if (game == null || game.State == null)
+            string message = game != null ? run(game) : null;
+            if (message == null)
             {
-                EditorUtility.DisplayDialog("Otetsudai", "▶（再生）して、むらが始まってから選んでください。", "OK");
+                EditorUtility.DisplayDialog("Otetsudai", "▶（再生）して島が始まってから、けいじばん や かばん を閉じた状態で選んでください。", "OK");
                 return;
             }
-            int n = invite(game);
-            Debug.Log(n + " 体の仲間をむらに呼びました（セーブにも残ります。戻すときは「セーブを消す」）");
+            Debug.Log(message + "（セーブにも残ります。戻すときは「セーブを消す」）");
         }
 
-        [MenuItem("Otetsudai/確認用/場所ごとに1体ずつ呼ぶ")] static void InviteSome() => Invite(1);
-        [MenuItem("Otetsudai/確認用/仲間を全員呼ぶ")] static void InviteAll() => Invite(0);
-        [MenuItem("Otetsudai/確認用/ファミリーを見る（場所ごとに1家族＋ひみつ）")] static void InviteFamilies() => Invite(g => g.DebugInviteFamilies());
+        [MenuItem("Otetsudai/確認用/つぎの日にする（おねがいが新しくなる）")] static void NextDay() => InGame(g => g.DebugNextDay());
+        [MenuItem("Otetsudai/確認用/かぐと こものを ぜんぶもらう")] static void GiveGoods() => InGame(g => g.DebugGiveGoods());
+        [MenuItem("Otetsudai/確認用/あと1回で「すてき」が出るようにする")] static void AlmostTier() => InGame(g => g.DebugAlmostNextTier());
+        [MenuItem("Otetsudai/確認用/この島の仲間を全員呼ぶ")] static void InviteAll() => InGame(g => g.DebugInviteAll());
 
         [MenuItem("Otetsudai/セーブを消す（はじめから）")]
         static void ResetSave()
         {
             SaveStore.Delete();
+            PlayerPrefs.DeleteKey(DayCycle.DebugDayKey);
+            PlayerPrefs.Save();
             Debug.Log("セーブを消しました: " + SaveStore.Path);
         }
     }

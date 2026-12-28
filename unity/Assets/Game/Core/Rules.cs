@@ -6,51 +6,22 @@ namespace Otetsudai.Core
 {
     public static class Rules
     {
-        public const int StateVersion = 6;
+        public const int StateVersion = 7;
 
-        /// <summary>出会いに必要な足あと（同じ行動を何回やると引っ越してくるか）</summary>
-        public const int EncounterPoints = 3;
+        /// <summary>1日のおねがい：けいじばん（新しいこと）と、モンスター（続けること）</summary>
+        public const int BoardRequestCount = 3;
+        public const int MonsterRequestCount = 2;
 
-        /// <summary>きょうのおねがいの数</summary>
-        public const int DailyRequestCount = 5;
-
-        /// <summary>いきかわり（育ち）の段階の境目。おねがいの重みの合計</summary>
-        public static readonly int[] IkikawariThresholds = { 6, 20, 45 };
-
-        /// <summary>なかよしの段階の境目（おねがいを聞いた回数など）</summary>
+        /// <summary>なかよしの段階の境目（その仲間のおねがいを聞いた回数）</summary>
         public static readonly int[] NakayoshiThresholds = { 0, 3, 8, 15 };
         public static readonly string[] NakayoshiNames = { "はじめまして", "きづく", "ちかづく", "ぎゅっ" };
 
-        /// <summary>最初からむらに住んでいる仲間</summary>
+        /// <summary>最初から島に住んでいる仲間</summary>
         public const string StarterCharacterId = "c_X01";
 
-        /// <summary>むらの場所（領域の順：eat, water_energy, things, nature, outing, protect, family）</summary>
+        /// <summary>島の場所（領域の順：eat, water_energy, things, nature, outing, protect, family）</summary>
         public static readonly string[] PlaceNames = { "はたけ", "いずみと かざぐるま", "なおしや", "もり", "みち と バスてい", "みはりだい", "ひろば" };
         public const int PlazaIndex = 6;
-
-        /// <summary>ステータス（6つ）。番号はシートの並び</summary>
-        public static readonly string[] StatNames = { "たりる", "めぐる", "まもる", "つながる", "たのしむ", "たしかめる" };
-
-        /// <summary>3〜4歳向けに3色にまとめる：0 みどり（たりる・めぐる）／1 あお（まもる・たしかめる）／2 ももいろ（つながる・たのしむ）</summary>
-        public static int StatGroup(int stat)
-        {
-            switch (stat)
-            {
-                case 0: case 1: return 0;
-                case 2: case 5: return 1;
-                default: return 2;
-            }
-        }
-        public static readonly string[] StatGroupNames = { "みどり", "あお", "ももいろ" };
-
-        /// <summary>おねがいに合う色の仲間を連れていったときのおまけ：連れていった仲間の なかよし・育ち</summary>
-        public const int HelperBonus = 2;
-
-        /// <summary>同じおまけ：まだ会っていない主役なら足あとが余分に進む。もう住んでいれば、主役の なかよしが余分に増える</summary>
-        public const int HelperExtraSteps = 1;
-
-        /// <summary>おみやげ（そざい）。連れていった仲間の領域で決まる（領域の順：eat, water_energy, things, nature, outing, protect, family）</summary>
-        public static readonly string[] MaterialNames = { "きのみ", "しずく", "ぬのきれ", "はっぱ", "こいし", "どんぐり", "リボン" };
 
         /// <summary>季節（日本の暦）：spring 3〜5月／rainy 6月／summer 7〜8月／autumn 9〜11月／winter 12〜2月</summary>
         public static string Season(DateTime t)

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Otetsudai.Village
 {
-    /// <summary>ななめ上から見下ろして、分身についていくカメラ。むらの丸みの中心も分身に合わせる</summary>
+    /// <summary>ななめ上から見下ろして、分身についていくカメラ。島の丸みの中心も分身に合わせる</summary>
     public class CameraRig : MonoBehaviour
     {
         public Transform Target;

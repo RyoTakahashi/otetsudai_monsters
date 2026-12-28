@@ -6,12 +6,15 @@ using UnityEngine.Rendering;
 namespace Otetsudai.Village
 {
     /// <summary>
-    /// 実際の時刻で、むらの朝・昼・夕・夜を変える（太陽の向きと色、空の色、夜の灯り）。
+    /// 実際の時刻で、島の朝・昼・夕・夜を変える（太陽の向きと色、空の色、夜の灯り）。
     /// 確認用に、エディタのメニュー「Otetsudai/時刻」で時刻を固定できる（PlayerPrefs の otetsudai.debugHour）。
     /// </summary>
     public class DayCycle : MonoBehaviour
     {
         public const string DebugHourKey = "otetsudai.debugHour";
+
+        /// <summary>確認用：何日すすめるか</summary>
+        public const string DebugDayKey = "otetsudai.debugDay";
 
         public Light Sun;
         public Camera Cam;
@@ -60,6 +63,7 @@ namespace Otetsudai.Village
             var now = DateTime.Now;
             if (Application.isEditor || Debug.isDebugBuild)
             {
+                now = now.AddDays(PlayerPrefs.GetInt(DebugDayKey, 0));
                 float h = PlayerPrefs.GetFloat(DebugHourKey, -1f);
                 if (h >= 0f) return now.Date.AddHours(h);
             }

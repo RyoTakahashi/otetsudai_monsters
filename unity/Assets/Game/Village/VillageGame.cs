@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Otetsudai.Village
 {
     /// <summary>
-    /// むらの全体をつなぐ。シーンに何も置かなくても、再生すると自動で作られる（GameBoot）。
+    /// 島の全体をつなぐ。シーンに何も置かなくても、再生すると自動で作られる（GameBoot）。
     /// ルールは Otetsudai.Core（Engine）に任せ、ここは見せ方と流れだけを受け持つ。
     /// </summary>
     public class VillageGame : MonoBehaviour
@@ -23,6 +23,7 @@ namespace Otetsudai.Village
         Camera cam;
         PlayerController player;
         GameObject targetMarker;
+        Decorator decor;
         readonly Dictionary<string, ResidentAgent> agents = new Dictionary<string, ResidentAgent>();
         readonly Dictionary<string, int> agentStage = new Dictionary<string, int>();
 
@@ -70,7 +71,7 @@ namespace Otetsudai.Village
 
             sfx = gameObject.AddComponent<Sfx>();
             ui = gameObject.AddComponent<VillageUi>();
-            ui.Build(OpenBoard, () => OpenDressUp(false), () => { if (State != null && !ui.IsModalOpen) ui.ShowBag(State.Active.ItemCount); });
+            ui.Build(OpenBoard, () => OpenDressUp(false), OpenBag);
 
             targetMarker = Look.Prim(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(0.9f, 0.01f, 0.9f), new Color(1f, 0.85f, 0.3f));
             targetMarker.SetActive(false);
@@ -93,7 +94,7 @@ namespace Otetsudai.Village
         static Light FindSun()
         {
             if (RenderSettings.sun != null) return RenderSettings.sun;
-            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) return l;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { RenderSettings.sun = l; return l; }
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
@@ -109,7 +110,7 @@ namespace Otetsudai.Village
             player = go.AddComponent<PlayerController>();
             player.Cam = cam;
             player.Rig = CharacterFactory.BuildAvatar(State.Active.avatar, go.transform);
-            player.IsLocked = () => ui.IsModalOpen;
+            player.IsLocked = () => ui.IsModalOpen || decor.IsPlacing;
             player.IsOverUi = ui.IsOverHud;
             player.OnTap = OnTap;
             player.OnStick = ui.ShowStick;
@@ -122,12 +123,21 @@ namespace Otetsudai.Village
             rig.Snap();
             ResidentAgent.Player = go.transform;
 
+            decor = new GameObject("おいたもの").AddComponent<Decorator>();
+            decor.World = world;
+            decor.Day = day;
+            decor.Rig = rig;
+            decor.Player = go.transform;
+            decor.IsOverUi = ui.IsOverHud;
+            decor.Changed = () => SaveStore.Save(State);
+            decor.Init(State.Active);
+
             lastDate = Rules.DateKey(DayCycle.Now());
             lastPhase = Clock.PhaseOf(DayCycle.Now());
             SyncResidents(true);
             RefreshMarks();
             ui.SetPhase(lastPhase);
-            ui.Toast(GreetingFor(lastPhase), 2.5f);
+            ui.Toast(GreetingFor(lastPhase) + " " + Islands.Get(State.Active.island).name, 2.5f);
         }
 
         static string GreetingFor(DayPhase p)
@@ -147,7 +157,7 @@ namespace Otetsudai.Village
             int place = WorldBuilder.PlaceAt(player.transform.position);
             if (place != lastPlace)
             {
-                if (place >= 0 && lastPlace != -2) ui.Toast(Rules.PlaceNames[place]);
+                if (place >= 0 && lastPlace != -2 && !decor.IsPlacing) ui.Toast(Rules.PlaceNames[place]);
                 lastPlace = place;
             }
             if (Time.unscaledTime < nextCheck) return;
@@ -157,8 +167,10 @@ namespace Otetsudai.Village
             var date = Rules.DateKey(now);
             if (phase != lastPhase || date != lastDate)
             {
+                bool newDay = date != lastDate;
                 lastPhase = phase;
                 lastDate = date;
+                if (newDay && !ui.IsModalOpen && !decor.IsPlacing) ui.Toast("あたらしい おねがいが きたよ！", 3f);
                 ui.SetPhase(phase);
                 SyncResidents(false);
                 RefreshMarks();
@@ -174,13 +186,14 @@ namespace Otetsudai.Village
             var parent = world.transform;
             foreach (var r in State.Active.residents)
             {
-                if (agents.TryGetValue(r.characterId, out var existing) && agentStage[r.characterId] != r.stage)
+                int stage = Engine.NakayoshiLevel(r.affection);
+                if (agents.TryGetValue(r.characterId, out var existing) && agentStage[r.characterId] != stage)
                 {
-                    // いきかわり：見た目を作り直す
+                    // なかよしが上がると、飾りが増える：見た目を作り直す
                     Destroy(existing.Rig.gameObject);
-                    existing.Rig = CharacterFactory.BuildResident(Content.Character(r.characterId), ColorOf(r.characterId), r.stage, existing.transform);
+                    existing.Rig = CharacterFactory.BuildResident(Content.Character(r.characterId), ColorOf(r.characterId), stage, existing.transform);
                     existing.Rig.Hop();
-                    agentStage[r.characterId] = r.stage;
+                    agentStage[r.characterId] = stage;
                 }
                 if (!agents.TryGetValue(r.characterId, out var agent))
                 {
@@ -188,9 +201,9 @@ namespace Otetsudai.Village
                     go.transform.SetParent(parent, false);
                     agent = go.AddComponent<ResidentAgent>();
                     agent.CharacterId = r.characterId;
-                    agent.Rig = CharacterFactory.BuildResident(Content.Character(r.characterId), ColorOf(r.characterId), r.stage, go.transform);
+                    agent.Rig = CharacterFactory.BuildResident(Content.Character(r.characterId), ColorOf(r.characterId), stage, go.transform);
                     agents[r.characterId] = agent;
-                    agentStage[r.characterId] = r.stage;
+                    agentStage[r.characterId] = stage;
                     teleportOne(agent);
                 }
                 var place = Schedule.PlaceFor(Content, r.characterId, lastDate, lastPhase);
@@ -204,12 +217,21 @@ namespace Otetsudai.Village
             }
         }
 
+        /// <summary>きょうのおねがい（日が変わっていたら、ここで新しくなる）</summary>
+        List<DailyRequest> Today()
+        {
+            string before = State.Active.today?.date;
+            var list = Engine.Today(Content, State.Active, DayCycle.Now());
+            if (State.Active.today.date != before) SaveStore.Save(State);
+            return list;
+        }
+
         void RefreshMarks()
         {
-            var reqs = Engine.DailyRequests(Content, State.Active, lastDate);
-            var open = new HashSet<string>(reqs.Where(r => !r.done).Select(r => r.requesterId));
+            var reqs = Today();
+            var open = new HashSet<string>(reqs.Where(r => !r.done && !r.IsBoard).Select(r => r.requesterId));
             foreach (var kv in agents) kv.Value.Rig.ShowMark(open.Contains(kv.Key));
-            ui.SetOpenRequests(reqs.Count(r => !r.done));
+            ui.SetOpenRequests(reqs.Count(r => !r.done && r.IsBoard));
         }
 
         // ---------- さわる ----------
@@ -243,6 +265,17 @@ namespace Otetsudai.Village
                 player.WalkTo(board.position - board.forward * 1.6f, OpenBoard);
                 return true;
             }
+            var thing = decor.Pick(cam, screen, PickRadius);
+            if (thing != null)
+            {
+                sfx.Tap();
+                decor.BounceOf(thing);
+                player.Stop();
+                ui.ShowPlaced(Goods.FullName(Goods.Find(thing.goodsId), thing.color), Studio.OfGoods(thing.goodsId, thing.color),
+                    () => { decor.BeginMove(thing); ShowPlaceBar(); },
+                    () => { decor.PutAway(thing); sfx.Tap(); ui.Toast("かばんに しまったよ"); });
+                return true;
+            }
             return false;
         }
 
@@ -252,64 +285,74 @@ namespace Otetsudai.Village
             agent.Talking = true;
             agent.FacePlayer(player.transform.position);
             player.Face(agent.transform.position);
-            var req = Engine.DailyRequests(Content, State.Active, lastDate).FirstOrDefault(r => r.requesterId == agent.CharacterId && !r.done);
+            var req = Today().FirstOrDefault(r => r.requesterId == agent.CharacterId && !r.done);
             var action = req != null ? Content.Action(req.actionId) : null;
-            string line = req != null ? Engine.RequestLine(action) : agent.Asleep ? "むにゃむにゃ… すやすや…" : def.description;
+            string line = req != null ? Engine.RequestLine(State.Active, action) : agent.Asleep ? "むにゃむにゃ… すやすや…" : def.description;
             if (req != null && agent.Asleep) line = "ねむいけど… " + line;
-            string statLabel = action != null && State.Active.age >= 5 ? Rules.StatNames[action.stat] : null;
-            var helper = action != null ? HelperFor(agent.CharacterId, action) : null;
-            // 合う色の仲間を連れているときだけ言う（合わないときに「たりない」とは言わない）
-            string helperLine = helper != null && Engine.Matches(Content.Character(helper.CharacterId), action)
-                ? Content.Character(helper.CharacterId).name + "も てつだって くれるよ！" : null;
-            ui.ShowTalk(def.name, ColorOf(def.id), line, req, action,
-                choice => StartStamp(agent, req, action, choice),
-                () => agent.Talking = false,
-                agent.Asleep || agent.IsFollowing ? null : (System.Action)(() =>
+            var card = new VillageUi.TalkCard
+            {
+                Name = def.name,
+                Color = ColorOf(def.id),
+                Line = line,
+                Close = () => agent.Talking = false,
+            };
+            if (req != null) FillRequest(card, req, action, agent);
+            if (!agent.Asleep && !agent.IsFollowing)
+                card.WalkTogether = () =>
                 {
                     agent.Talking = false;
                     agent.StartFollowing(player.transform);
                     sfx.Thanks();
                     ui.Toast(def.name + "が ついてくるよ！");
-                }), statLabel, helperLine);
+                };
+            ui.ShowTalk(card);
         }
 
-        /// <summary>「いっしょに あるこう」でついてきている仲間（頼んだ本人以外）。おねがいに合う色の仲間を優先</summary>
-        ResidentAgent HelperFor(string requesterId, ActionDef action)
+        void FillRequest(VillageUi.TalkCard card, DailyRequest req, ActionDef action, ResidentAgent agent)
         {
-            ResidentAgent any = null;
-            foreach (var a in agents.Values)
-            {
-                if (!a.IsFollowing || a.CharacterId == requesterId) continue;
-                if (Engine.Matches(Content.Character(a.CharacterId), action)) return a;
-                if (any == null) any = a;
-            }
-            return any;
+            card.Choices = action.choices;
+            card.WithParent = action.withParent;
+            card.Reward = RewardPicture(req);
+            card.RewardLabel = RewardLabel(req);
+            card.Accept = choice => StartStamp(agent, req, action, choice);
         }
 
+        Texture RewardPicture(DailyRequest req) => req.IsFriend
+            ? Studio.OfCharacter(Content.Character(req.friendId), ColorOf(req.friendId), 0)
+            : Studio.OfGoods(req.goodsId, req.color);
+
+        string RewardLabel(DailyRequest req)
+        {
+            if (req.IsFriend) return Content.Character(req.friendId).name + "が くる！";
+            var g = Goods.Find(req.goodsId);
+            return Goods.FullName(g, req.color) + (req.count > 1 ? " ×" + req.count : "");
+        }
+
+        /// <summary>agent＝頼んだ仲間（けいじばんなら null）</summary>
         void StartStamp(ResidentAgent agent, DailyRequest req, ActionDef action, int choice)
         {
             string label = action.choices.Length > 0 ? action.choices[Mathf.Clamp(choice, 0, action.choices.Length - 1)] : action.subcategory;
-            ui.ShowStamp(action, label, ColorOf(agent.CharacterId), sfx.Tap,
+            var color = agent != null ? ColorOf(agent.CharacterId) : UiKit.Accent;
+            ui.ShowStamp(action, label, color, sfx.Tap,
                 () =>
                 {
                     sfx.Stamp();
                     Sfx.Buzz();
-                    StartCoroutine(AfterStamp(agent, req, action, choice));
+                    StartCoroutine(AfterStamp(agent, req, choice));
                 },
-                () => agent.Talking = false);
+                () => { if (agent != null) agent.Talking = false; });
         }
 
-        IEnumerator AfterStamp(ResidentAgent agent, DailyRequest req, ActionDef action, int choice)
+        IEnumerator AfterStamp(ResidentAgent agent, DailyRequest req, int choice)
         {
             yield return new WaitForSecondsRealtime(0.9f);
+            var asker = agent != null ? State.Active.FindResident(agent.CharacterId) : null;
+            int affectionBefore = asker != null ? asker.affection : 0;
             List<GameEvent> events = null;
             string error = null;
-            var helperAgent = HelperFor(req.requesterId, action);
-            var helperRes = helperAgent != null ? State.Active.FindResident(helperAgent.CharacterId) : null;
-            int helperAffBefore = helperRes != null ? helperRes.affection : 0;
             try
             {
-                events = Engine.Record(Content, State, action.id, choice, req.requesterId, DayCycle.Now(), helperAgent?.CharacterId);
+                events = Engine.Complete(Content, State, req, choice, DayCycle.Now());
             }
             catch (GameException e)
             {
@@ -319,103 +362,84 @@ namespace Otetsudai.Village
             {
                 ui.Close();
                 ui.Toast(error);
-                agent.Talking = false;
+                if (agent != null) agent.Talking = false;
+                RefreshMarks();
                 yield break;
             }
             SaveStore.Save(State);
             sfx.Thanks();
-            agent.Rig.Hop();
+            player.Rig.Hop();
 
-            // 合う色の仲間が いっしょだった：ハートが浮かび、おみやげが飛んでくる
-            var gauges = new List<VillageUi.Gauge>();
-            var gifts = new List<int>();
-            var helped = events.FirstOrDefault(e => e.type == GameEvent.Helper);
-            if (helped != null && agents.TryGetValue(helped.characterId, out var ha))
+            var card = new VillageUi.ResultCard
             {
-                ha.Rig.Spin();
-                Effects.Hearts(ha.transform.position + Vector3.up * 1.4f);
-                foreach (var g in events.Where(e => e.type == GameEvent.Gift))
-                {
-                    gifts.Add(g.value);
-                    Effects.Gift(ha.transform.position + Vector3.up * 1.2f, player.transform, Look.MaterialColors[g.value % Look.MaterialColors.Length], () => { sfx.Tap(); player.Rig.Hop(); });
-                }
-                var hres = State.Active.FindResident(helped.characterId);
-                gauges.Add(new VillageUi.Gauge
-                {
-                    Name = Content.Character(helped.characterId).name,
-                    Color = ColorOf(helped.characterId),
-                    From = NakayoshiFraction(helperAffBefore),
-                    To = NakayoshiFraction(hres.affection),
-                    Level = Rules.NakayoshiNames[Engine.NakayoshiLevel(hres.affection)],
-                });
-                yield return new WaitForSecondsRealtime(1.1f);
+                Name = agent != null ? Content.Character(agent.CharacterId).name : "けいじばん",
+                Color = agent != null ? ColorOf(agent.CharacterId) : UiKit.Accent,
+                Title = agent != null ? "ありがとう！" : "できたね！",
+                Picture = RewardPicture(req),
+                PictureLabel = req.IsFriend ? Content.Character(req.friendId).name : RewardLabel(req),
+                MainLabel = "うん！",
+            };
+            void done()
+            {
+                if (agent != null) agent.Talking = false;
+                SyncResidents(false);
+                RefreshMarks();
             }
+            card.Main = done;
 
-            var lines = new List<string>();
-            bool movedIn = false;
+            if (agent != null)
+            {
+                agent.Rig.Hop();
+                Effects.Hearts(agent.transform.position + Vector3.up * 1.4f);
+                card.Gauge = new VillageUi.Gauge
+                {
+                    From = NakayoshiFraction(affectionBefore),
+                    To = NakayoshiFraction(asker.affection),
+                    Level = Rules.NakayoshiNames[Engine.NakayoshiLevel(asker.affection)],
+                };
+            }
             foreach (var e in events)
             {
-                var name = Content.Character(e.characterId).name;
                 switch (e.type)
                 {
-                    case GameEvent.Footprint:
-                        lines.Add("あたらしい なかまの あしあと " + new string('●', e.value) + new string('○', Rules.EncounterPoints - e.value));
-                        break;
                     case GameEvent.MoveIn:
                     {
                         var who = Content.Character(e.characterId);
-                        if (who.role == "trouble")
-                        {
-                            lines.Add(name + "を たすけたよ！ なかまに なった");
-                            if (!string.IsNullOrEmpty(who.helped)) lines.Add(who.helped);
-                        }
-                        else if (who.role == "secret") lines.Add("ひみつの なかま " + name + "が きた！");
-                        else lines.Add(name + "が むらに ひっこして きた！");
-                        movedIn = true;
+                        card.Title = who.name + "が きた！";
+                        card.Lines.Add(who.description);
+                        card.Lines.Add("あしたも いっしょに やろうね");
+                        card.MainLabel = "よろしくね！";
+                        card.Main = () => { done(); Welcome(e.characterId); };
                         break;
                     }
-                    case GameEvent.Helper:
-                        lines.Add(name + "も いっしょに よろこんでる！");
-                        break;
-                    case GameEvent.Boost:
-                        lines.Add(e.value > 0
-                            ? "いっしょだったから あしあとが " + (1 + e.value) + "つ すすんだ！"
-                            : name + "とも もっと なかよしに なった！");
-                        break;
-                    case GameEvent.Grow:
-                        lines.Add(name + "が すこし おおきく なった！");
-                        break;
-                    case GameEvent.Nakayoshi:
-                        lines.Add(name + "と「" + Rules.NakayoshiNames[e.value] + "」に なった");
-                        break;
-                }
-            }
-            int maxLines = gauges.Count > 0 ? 4 : 6; // 画面に収まる行数（ゲージ・おみやげの行があると少なめ）
-            if (lines.Count > maxLines)
-            {
-                lines.RemoveRange(maxLines - 1, lines.Count - maxLines + 1);
-                lines.Add("ほかにも うれしい ことが あったよ！");
-            }
-            var def = Content.Character(agent.CharacterId);
-            ui.ShowThanks(def.name, ColorOf(def.id), lines, () =>
-            {
-                agent.Talking = false;
-                SyncResidents(false);
-                if (movedIn)
-                {
-                    sfx.MoveIn();
-                    // 引っ越してきた仲間は、分身のそばに来てあいさつ（何体でも、まわりに並ぶ）
-                    int k = 0;
-                    foreach (var e in events.Where(e => e.type == GameEvent.MoveIn))
+                    case GameEvent.Got:
                     {
-                        if (!agents.TryGetValue(e.characterId, out var a)) continue;
-                        float ang = (30f + 50f * k++) * Mathf.Deg2Rad;
-                        a.transform.position = player.transform.position + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 2f;
-                        a.Rig.Hop();
+                        card.Lines.Add(Goods.FullName(Goods.Find(e.goodsId), e.color) + "を もらったよ");
+                        card.MainLabel = "おいてみる！";
+                        card.Main = () => { done(); StartPlacing(e.goodsId, e.color); };
+                        card.SubLabel = "あとで";
+                        card.Sub = done;
+                        break;
                     }
+                    case GameEvent.Nakayoshi:
+                        card.Lines.Add("もっと なかよしに なって、おしゃれに なった！");
+                        break;
+                    case GameEvent.Tier:
+                        card.Lines.Add("「" + Goods.TierNames[e.value] + "」な かぐが でるように なったよ！");
+                        break;
                 }
-                RefreshMarks();
-            }, gauges, gifts);
+            }
+            ui.ShowResult(card);
+        }
+
+        /// <summary>引っ越してきた仲間が、分身のそばに来てあいさつ</summary>
+        void Welcome(string characterId)
+        {
+            sfx.MoveIn();
+            if (!agents.TryGetValue(characterId, out var a)) return;
+            a.Showcase(player.transform.position + new Vector3(1.4f, 0f, 0.9f), 5f);
+            player.Face(a.transform.position);
+            Effects.Hearts(a.transform.position + Vector3.up * 1.2f);
         }
 
         /// <summary>なかよしを 0〜1 のゲージにする（段階の境目で区切った、ならした値）</summary>
@@ -439,7 +463,7 @@ namespace Otetsudai.Village
 
         void OpenDressUp(bool firstTime)
         {
-            if (player == null || ui.IsModalOpen) return;
+            if (player == null || ui.IsModalOpen || decor.IsPlacing) return;
             player.Stop();
             // カメラのほうを向いて、少しななめに
             player.transform.rotation = Quaternion.Euler(0f, -20f, 0f);
@@ -468,125 +492,144 @@ namespace Otetsudai.Village
                 sfx.Tap);
         }
 
-        // ---------- 確認用（エディタのメニューから呼ぶ） ----------
+        // ---------- かばん・おく ----------
 
-        /// <summary>まだ住んでいない仲間を呼ぶ。perPlace が 0 なら全員、1 なら場所（領域）ごとに1体ずつ</summary>
-        public int DebugInviteResidents(int perPlace)
+        void OpenBag()
         {
-            if (State == null) return 0;
+            if (player == null || ui.IsModalOpen || decor.IsPlacing) return;
             var child = State.Active;
-            var date = Rules.DateKey(DayCycle.Now());
-            int added = 0;
-            var counts = new Dictionary<string, int>();
-            foreach (var r in child.residents)
-            {
-                var dom = Content.Character(r.characterId).domain;
-                counts[dom] = counts.TryGetValue(dom, out var n) ? n + 1 : 1;
-            }
-            foreach (var c in Content.characters)
-            {
-                if (child.FindResident(c.id) != null) continue;
-                if (perPlace > 0 && counts.TryGetValue(c.domain, out var n) && n >= perPlace) continue;
-                child.residents.Add(new Resident { characterId = c.id, movedInDate = date });
-                counts[c.domain] = (counts.TryGetValue(c.domain, out var m) ? m : 0) + 1;
-                added++;
-            }
-            SaveStore.Save(State);
-            SyncResidents(true);
-            RefreshMarks();
-            ui.Toast(added + "たいの なかまが きたよ！", 3f);
-            return added;
+            int next = Goods.NextTier(child.total);
+            ui.ShowBag(child.bag, next, next > 0 ? Goods.TierTotals[next] - child.total : 0, s => StartPlacing(s.goodsId, s.color), sfx.Tap);
         }
 
-        /// <summary>
-        /// 確認用：場所（領域）ごとに1つのファミリー（主役・なかよし・こまりごと・つなぎ）と、ひみつの仲間を全員呼び、分身の前に並べる。
-        /// もう住んでいる仲間も並べなおす（何度選んでも見える）。たて1列が1つのファミリー、手前から 主役→なかよし→こまりごと→つなぎ。いちばん奥の2列が ひみつ
-        /// </summary>
-        public int DebugInviteFamilies()
+        void StartPlacing(string goodsId, int color)
         {
-            if (State == null || player == null) return 0;
-            string[] roleOrder = { "lead", "friend", "trouble", "link" };
-            var families = new List<List<string>>();
-            foreach (var d in Content.domains)
-            {
-                var lead = Content.characters.FirstOrDefault(c => c.IsLead && c.domain == d.id && Content.characters.Any(x => x.role == "friend" && x.actionId == c.actionId));
-                if (lead == null) continue;
-                families.Add(roleOrder.Select(r => Content.characters.FirstOrDefault(c => c.actionId == lead.actionId && (r == "lead" ? c.IsLead : c.role == r)))
-                    .Where(c => c != null).Select(c => c.id).ToList());
-            }
-            var secrets = Content.characters.Where(c => c.role == "secret").Select(c => c.id).ToList();
-            if (families.Count == 0)
-            {
-                Debug.LogWarning("ファミリーが見つかりません。content.json が古いかもしれません（unity/README.md「シート（正本）を更新したら」）");
-                ui.Toast("ファミリーが みつからないよ", 3f);
-                return 0;
-            }
-            int added = AddDebugResidents(families.SelectMany(f => f).Concat(secrets), toast: false);
+            player.Stop();
+            decor.BeginNew(Goods.Find(goodsId), color);
+            ShowPlaceBar();
+            ui.Toast("おきたい ところを さわってね", 3f);
+        }
 
-            var origin = player.transform.position;
-            for (int col = 0; col < families.Count; col++)
-                for (int row = 0; row < families[col].Count; row++)
-                    if (agents.TryGetValue(families[col][row], out var a))
-                        a.Showcase(origin + new Vector3((col - (families.Count - 1) / 2f) * 1.7f, 0f, 2.2f + row * 1.4f), 25f);
-            for (int i = 0; i < secrets.Count; i++)
-                if (agents.TryGetValue(secrets[i], out var a))
+        void ShowPlaceBar()
+        {
+            ui.ShowPlaceBar(
+                () => { sfx.Tap(); decor.Turn(); },
+                () =>
                 {
-                    int perRow = 8;
-                    a.Showcase(origin + new Vector3((i % perRow - (perRow - 1) / 2f) * 1.4f, 0f, 2.2f + 4 * 1.4f + 0.4f + i / perRow * 1.4f), 25f);
-                }
-            player.Face(origin + Vector3.back);
-            ui.Toast("ファミリーを よんだよ（あたらしく " + added + "たい）", 4f);
-            foreach (var f in families)
-                Debug.Log("ファミリー: " + string.Join(" → ", f.Select(id => Content.Character(id).name + "（" + RoleName(Content.Character(id)) + "）")));
-            Debug.Log("ひみつ: " + string.Join("、", secrets.Select(id => Content.Character(id).name)));
-            return families.Sum(f => f.Count) + secrets.Count;
-        }
-
-        static string RoleName(CharacterDef c)
-        {
-            switch (c.role)
-            {
-                case "friend": return "なかよし";
-                case "trouble": return "こまりごと";
-                case "link": return "つなぎ";
-                case "secret": return "ひみつ";
-                default: return "主役";
-            }
-        }
-
-        int AddDebugResidents(IEnumerable<string> ids, bool toast = true)
-        {
-            var child = State.Active;
-            var date = Rules.DateKey(DayCycle.Now());
-            int added = 0;
-            foreach (var id in ids)
-            {
-                if (child.FindResident(id) != null) continue;
-                child.residents.Add(new Resident { characterId = id, movedInDate = date });
-                added++;
-            }
-            SaveStore.Save(State);
-            SyncResidents(true);
-            RefreshMarks();
-            if (toast) ui.Toast(added + "たいの なかまが きたよ！", 3f);
-            return added;
+                    var def = decor.Current;
+                    int color = decor.CurrentColor;
+                    if (!decor.Confirm(out bool more))
+                    {
+                        sfx.Tap();
+                        ui.Toast("そこには おけないよ");
+                        return;
+                    }
+                    sfx.Stamp();
+                    Sfx.Buzz();
+                    if (more) ui.Toast("あと " + State.Active.BagCount(def.id, color) + "こ あるよ");
+                    else ui.HidePlaceBar();
+                },
+                () =>
+                {
+                    sfx.Tap();
+                    decor.Cancel();
+                    ui.HidePlaceBar();
+                });
         }
 
         // ---------- けいじばん ----------
 
         void OpenBoard()
         {
-            var rows = Engine.DailyRequests(Content, State.Active, lastDate)
-                .Select(r => (r, Content.Action(r.actionId), Content.Character(r.requesterId).name, ColorOf(r.requesterId)))
-                .ToList();
-            ui.ShowBoard(rows, req =>
+            if (player == null || ui.IsModalOpen || decor.IsPlacing) return;
+            var reqs = Today();
+            var cards = reqs.Where(r => r.IsBoard).Select(r => new VillageUi.BoardCard
             {
-                if (agents.TryGetValue(req.requesterId, out var agent)) player.WalkTo(agent.transform, () => Talk(agent));
-            });
+                Action = CardText(Content.Action(r.actionId)),
+                Picture = RewardPicture(r),
+                Reward = RewardLabel(r),
+                Friend = r.IsFriend,
+                Done = r.done,
+                Pick = () => OpenCard(r),
+            }).ToList();
+            var askers = reqs.Where(r => !r.IsBoard && !r.done && agents.ContainsKey(r.requesterId)).Select(r => new VillageUi.AskerChip
+            {
+                Name = Content.Character(r.requesterId).name,
+                Color = ColorOf(r.requesterId),
+                Picture = Studio.OfCharacter(Content.Character(r.requesterId), ColorOf(r.requesterId), Engine.NakayoshiLevel(State.Active.FindResident(r.requesterId).affection)),
+                Pick = () => { var agent = agents[r.requesterId]; player.WalkTo(agent.transform, () => Talk(agent)); },
+            }).ToList();
+            ui.ShowBoard(cards, askers);
+        }
+
+        static string CardText(ActionDef a) => a.choices.Length == 1 ? a.choices[0] : a.subcategory;
+
+        /// <summary>けいじばんの紙を1まい ひらく：どうしてするのかの一言と、やってみる</summary>
+        void OpenCard(DailyRequest req)
+        {
+            var action = Content.Action(req.actionId);
+            var card = new VillageUi.TalkCard { Name = "けいじばん", Color = UiKit.Accent, Line = CardText(action) + "\n" + action.kid, LineSize = 42 };
+            FillRequest(card, req, action, null);
+            ui.ShowTalk(card);
+        }
+
+        // ---------- 確認用（エディタのメニューから呼ぶ） ----------
+
+        bool DebugBusy => State == null || player == null || ui.IsModalOpen || decor.IsPlacing;
+
+        /// <summary>この島の仲間を全員呼ぶ</summary>
+        public string DebugInviteAll()
+        {
+            if (DebugBusy) return null;
+            var child = State.Active;
+            int added = 0;
+            foreach (var a in Islands.Actions(Content, child.island))
+            {
+                var id = Content.CharacterForAction(a.id).id;
+                if (child.FindResident(id) != null) continue;
+                child.residents.Add(new Resident { characterId = id, movedInDate = Rules.DateKey(DayCycle.Now()) });
+                added++;
+            }
+            SaveStore.Save(State);
+            SyncResidents(true);
+            RefreshMarks();
+            ui.Toast(added + "たいの なかまが きたよ！", 3f);
+            return added + " 体の仲間を呼びました";
+        }
+
+        /// <summary>家具と小物を、ぜんぶの種類・色 かばんに入れる</summary>
+        public string DebugGiveGoods()
+        {
+            if (DebugBusy) return null;
+            foreach (var g in Goods.All)
+                for (int c = 0; c < g.colors; c++) State.Active.AddGoods(g.id, c, g.small ? 5 : 1);
+            SaveStore.Save(State);
+            ui.Toast("かばんが いっぱいに なったよ！", 3f);
+            return "家具と小物を全種類かばんに入れました";
+        }
+
+        /// <summary>つぎの日にする（おねがいが新しくなる）</summary>
+        public string DebugNextDay()
+        {
+            if (DebugBusy) return null;
+            PlayerPrefs.SetInt(DayCycle.DebugDayKey, PlayerPrefs.GetInt(DayCycle.DebugDayKey, 0) + 1);
+            PlayerPrefs.Save();
+            nextCheck = 0f;
+            return "つぎの日にしました: " + Rules.DateKey(DayCycle.Now());
+        }
+
+        /// <summary>おねがいをきいた回数を 29 にする（あと1回で「すてき」が出る）</summary>
+        public string DebugAlmostNextTier()
+        {
+            if (DebugBusy) return null;
+            State.Active.total = Goods.TierTotals[1] - 1;
+            SaveStore.Save(State);
+            ui.Toast("あと 1かいで「" + Goods.TierNames[1] + "」な かぐが でるよ", 3f);
+            return "おねがいをきいた回数を " + State.Active.total + " にしました";
         }
     }
 
-    /// <summary>シーンに何も置かなくても、再生したらむらを作る</summary>
+    /// <summary>シーンに何も置かなくても、再生したら島を作る</summary>
     public static class GameBoot
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
